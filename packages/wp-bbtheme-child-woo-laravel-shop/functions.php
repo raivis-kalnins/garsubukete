@@ -34,6 +34,13 @@ add_action('wp_enqueue_scripts', function() {
     ]);
 }, 20);
 
+add_action('wp_enqueue_scripts', function() {
+    // Block themes skip WooCommerce's classic single-product script, but this theme uses the PHP review form.
+    if (function_exists('is_product') && is_product()) {
+        wp_enqueue_script('wc-single-product');
+    }
+}, 99);
+
 add_action('enqueue_block_editor_assets', function() {
     wp_enqueue_style('wpbbshop-editor', get_stylesheet_directory_uri() . '/assets/css/theme.css', [], WPBBSHOP_VERSION);
 });
@@ -1458,7 +1465,17 @@ function wpbbshop_v27_load_more_products() {
     $q = new WP_Query($args);
     ob_start();
     if ($q->have_posts()) {
-        while ($q->have_posts()) { $q->the_post(); global $product; echo '<div class="col-6 col-md-4 col-xl-3 wpbbshop-bs-product-col">' . wpbbshop_product_card($product) . '</div>'; }
+        while ($q->have_posts()) {
+            $q->the_post();
+            $product = wc_get_product(get_the_ID());
+            if (!$product) { continue; }
+            $card = function_exists('wpbbshop_green_product_card')
+                ? wpbbshop_green_product_card($product)
+                : wpbbshop_product_card($product);
+            if ($card !== '') {
+                echo '<div class="wpbbshop-bs-product-col">' . $card . '</div>';
+            }
+        }
         wp_reset_postdata();
     }
     $html = ob_get_clean();
