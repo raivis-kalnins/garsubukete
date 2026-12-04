@@ -1,0 +1,10 @@
+{
+  "name": "wp/wp-bb-platform",
+  "description": "Operations, health, cPanel bootstrap, dashboard analytics, Blade/Laravel admin tooling, Acorn bootstrap and WP-CLI integration for WP BB Platform.",
+  "type": "wordpress-muplugin",
+  "version": "0.2.0",
+  "license": "proprietary",
+  "require": {
+    "php": ">=8.3"
+  }
+}

@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+docker compose exec -T app sh -eu -s -- "$(id -u)" <<'SH'
+owner=$1
+cd /var/www/html
+
+install -d -o "$owner" -g www-data -m 2775 \
+  web/app \
+  web/app/plugins \
+  web/app/themes \
+  web/app/uploads \
+  web/app/languages \
+  web/app/upgrade \
+  web/app/upgrade-temp-backup \
+  web/app/upgrade-temp-backup/plugins \
+  web/app/upgrade-temp-backup/themes \
+  web/app/cache \
+  storage/logs \
+  storage/framework/cache/data \
+  storage/framework/sessions \
+  storage/framework/views
+
+# ACF Pro is installed separately from Composer and updated by WordPress.
+acf_pro=web/app/plugins/advanced-custom-fields-pro
+if [ -d "$acf_pro" ] && [ ! -L "$acf_pro" ]; then
+  chown -hR "$owner:www-data" "$acf_pro"
+  find "$acf_pro" -type d -exec chmod g+rws '{}' +
+  find "$acf_pro" -type f -exec chmod g+rw '{}' +
+fi
+SH

@@ -1,0 +1,91 @@
+# Environment and credentials
+.env
+.env.*
+!.env.example
+auth.json
+*.pem
+*.key
+*.crt
+
+# Composer-managed dependencies and WordPress runtime
+/vendor/
+/web/wp/
+/web/app/plugins/advanced-custom-fields-pro/
+/web/app/plugins/redis-cache/
+/web/app/plugins/updraftplus/
+/web/app/plugins/woocommerce/
+/web/app/plugins/polylang/
+/web/app/plugins/acf-options-for-polylang/
+/web/app/plugins/wp-payment-hub/
+/web/app/plugins/wp-theme-woo-support/
+/web/app/mu-plugins/*
+!/web/app/mu-plugins/composer-core.php
+/web/app/themes/twentytwentyfive/
+composer.phar
+
+# WordPress-generated content
+/web/app/uploads/
+/web/app/upgrade/*
+!/web/app/upgrade/
+!/web/app/upgrade/GB A5.pdf
+!/web/app/upgrade/GB_Garsvielu_maisijums_galai_prewiev.pdf
+!/web/app/upgrade/logo.jpeg
+!/web/app/upgrade/qr-logo.jpeg
+!/web/app/upgrade/wc-sortimets-import.csv
+/web/app/upgrade/Sortiments.xlsx
+/web/app/upgrade-temp-backup/
+/web/app/cache/
+/web/app/backups/
+/web/app/backup-db/
+/web/app/ai1wm-backups/
+/web/app/updraft/
+/web/app/wflogs/
+/web/app/litespeed/
+/web/app/languages/
+/web/app/object-cache.php
+/web/app/advanced-cache.php
+
+# Runtime/application state
+/storage/
+/tmp/
+/temp/
+
+# Licensed packages are supplied locally and must not be committed
+/packages/private/
+
+# Local WordPress build output and unrelated packaged theme releases
+/wordpressbuild/
+/packages/child-themes/
+
+# Frontend dependencies and build logs
+**/node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+
+# Releases and tool caches
+/releases/
+*.tar.gz
+.phpunit.result.cache
+.php-cs-fixer.cache
+.phpstan.cache
+
+# Local tooling and operating-system files
+.idea/
+.vscode/
+*.code-workspace
+*.swp
+*.swo
+*~
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Desktop.ini
+*.log
+*.tmp
+*.temp
+*.bak
+docker-compose.override.yml

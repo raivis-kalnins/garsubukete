@@ -1,0 +1,176 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if ! command -v docker >/dev/null 2>&1; then
+  echo "Docker is required. Install Docker Desktop with WSL2 integration, then rerun bin/install."
+  exit 1
+fi
+if ! docker compose version >/dev/null 2>&1; then
+  echo "Docker Compose v2 is required."
+  exit 1
+fi
+
+if [ ! -f .env ]; then
+  (umask 077; cp .env.example .env)
+fi
+
+set_env() {
+  local key="$1" value="$2"
+  if [[ "$(get_env "$key")" == "$value" ]]; then
+    return
+  fi
+  if grep -q "^${key}=" .env; then
+    sed -i "s|^${key}=.*|${key}='${value}'|" .env
+  else
+    printf "%s='%s'\n" "$key" "$value" >> .env
+  fi
+}
+
+get_env() {
+  local key="$1"
+  local value
+  value=$(grep -m 1 "^${key}=" .env 2>/dev/null | cut -d= -f2- || true)
+  value=${value#\'}
+  value=${value%\'}
+  value=${value#\"}
+  value=${value%\"}
+  printf '%s' "$value"
+}
+
+random_hex() { openssl rand -hex "${1:-24}"; }
+random_b64() { openssl rand -base64 48 | tr -d '\n' | tr '/+' '_-'; }
+
+DB_PASSWORD_VALUE=${DB_PASSWORD:-$(get_env DB_PASSWORD)}
+DB_ROOT_PASSWORD_VALUE=${DB_ROOT_PASSWORD:-$(get_env DB_ROOT_PASSWORD)}
+
+if [ -z "$DB_PASSWORD_VALUE" ] || [ "$DB_PASSWORD_VALUE" = "change-me" ]; then
+  DB_PASSWORD_VALUE=$(random_hex 16)
+fi
+if [ -z "$DB_ROOT_PASSWORD_VALUE" ] || [ "$DB_ROOT_PASSWORD_VALUE" = "root-change-me" ]; then
+  DB_ROOT_PASSWORD_VALUE=$(random_hex 20)
+fi
+
+set_env DB_PASSWORD "$DB_PASSWORD_VALUE"
+set_env DB_ROOT_PASSWORD "$DB_ROOT_PASSWORD_VALUE"
+
+for key in AUTH_KEY SECURE_AUTH_KEY LOGGED_IN_KEY NONCE_KEY AUTH_SALT SECURE_AUTH_SALT LOGGED_IN_SALT NONCE_SALT; do
+  if grep -q "^${key}='generateme'" .env || ! grep -q "^${key}=" .env; then
+    set_env "$key" "$(random_b64)"
+  fi
+done
+
+SITE_TITLE=${SITE_TITLE:-"WP BB Platform"}
+ADMIN_USER=${WP_ADMIN_USER:-admin}
+ADMIN_EMAIL=${WP_ADMIN_EMAIL:-admin@example.test}
+ADMIN_PASSWORD=${WP_ADMIN_PASSWORD:-$(random_b64 | cut -c1-28)}
+HOST_UID=$(id -u)
+HOST_GID=$(id -g)
+
+if [ -t 0 ]; then
+  read -r -p "Site title [$SITE_TITLE]: " input || true
+  SITE_TITLE=${input:-$SITE_TITLE}
+  read -r -p "Admin user [$ADMIN_USER]: " input || true
+  ADMIN_USER=${input:-$ADMIN_USER}
+  read -r -p "Admin email [$ADMIN_EMAIL]: " input || true
+  ADMIN_EMAIL=${input:-$ADMIN_EMAIL}
+fi
+
+echo "Building containers..."
+docker compose build app
+
+services=(db redis app phpmyadmin)
+mailpit_url='http://localhost:8025'
+pma_url='http://localhost:8081'
+if docker compose config --networks | grep -qx shared_proxy; then
+  if ! docker network inspect rproxy_reverse-proxy >/dev/null 2>&1; then
+    docker compose -p rproxy -f docker/rproxy/docker-compose.yml up -d
+  fi
+  pma_domain=${PMA_DOMAIN:-$(get_env PMA_DOMAIN)}
+  pma_url="http://${pma_domain:-db.wpbb.localhost}"
+  mailpit_url='http://mailpit.localhost'
+else
+  services+=(mailpit)
+fi
+
+echo "Starting database, Redis and app..."
+docker compose up -d "${services[@]}"
+
+docker compose exec -T app chown "${HOST_UID}:www-data" /var/www/html/.env
+docker compose exec -T app chmod 640 /var/www/html/.env
+
+echo "Installing Composer dependencies (WordPress, Acorn, WooCommerce, Redis and local BB packages)..."
+docker compose exec -T \
+  -u "${HOST_UID}:${HOST_GID}" \
+  -e "COMPOSER_HOME=/tmp/wpbb-composer-${HOST_UID}" \
+  app composer install --no-interaction --prefer-dist
+
+echo "Preparing WordPress and Acorn writable directories..."
+bin/repair-permissions
+
+WP="docker compose exec -T -u www-data app wp --path=/var/www/html/web/wp"
+WP_HOME_VALUE=$(grep '^WP_HOME=' .env | head -n 1 | cut -d= -f2- | tr -d "\'\"")
+WP_HOME_VALUE=${WP_HOME_VALUE:-http://localhost:8080}
+
+WORDPRESS_INSTALLED=false
+if ! $WP core is-installed >/dev/null 2>&1; then
+  echo "Installing WordPress..."
+  $WP core install \
+    --url="$WP_HOME_VALUE" \
+    --title="$SITE_TITLE" \
+    --admin_user="$ADMIN_USER" \
+    --admin_password="$ADMIN_PASSWORD" \
+    --admin_email="$ADMIN_EMAIL" \
+    --skip-email
+  WORDPRESS_INSTALLED=true
+fi
+
+if [ -f packages/private/advanced-custom-fields-pro.zip ]; then
+  echo "Installing licensed ACF Pro package..."
+  bin/install-acf-pro packages/private/advanced-custom-fields-pro.zip
+fi
+
+# Migrate the old development folder name before activating the packaged plugin.
+if $WP plugin is-active woo-payment-gateway-master >/dev/null 2>&1; then
+  $WP plugin deactivate woo-payment-gateway-master
+fi
+
+$WP plugin activate \
+  woocommerce \
+  redis-cache \
+  wp-bbuilder \
+  wp-theme-woo-support \
+  polylang \
+  updraftplus \
+  wp-payment-hub
+
+if $WP plugin is-installed advanced-custom-fields-pro >/dev/null 2>&1; then
+  $WP plugin activate advanced-custom-fields-pro || true
+  $WP plugin activate acf-options-for-polylang
+else
+  echo "ACF Pro is not installed. Place the licensed ZIP at packages/private/advanced-custom-fields-pro.zip and run bin/install-acf-pro."
+fi
+
+$WP theme activate wp-bbtheme-child-woo-laravel-shop
+if [ "$WORDPRESS_INSTALLED" = true ]; then
+  $WP option update permalink_structure '/%postname%/'
+fi
+$WP rewrite flush || true
+$WP redis enable
+
+echo
+echo "Installation complete."
+echo "Site:       $WP_HOME_VALUE"
+echo "WP Admin:   ${WP_HOME_VALUE%/}/wp/wp-admin/"
+echo "Mailpit:    $mailpit_url"
+echo "phpMyAdmin: $pma_url"
+echo "Admin user: $ADMIN_USER"
+if [ "$WORDPRESS_INSTALLED" = true ]; then
+  echo "Admin pass: $ADMIN_PASSWORD"
+else
+  echo "Admin pass: unchanged (WordPress was already installed)"
+fi
+echo
+echo "CLI:        bin/wp plugin list"
+echo "Acorn:      bin/artisan about"
+echo "Sector:     bin/install-sector medicine"
