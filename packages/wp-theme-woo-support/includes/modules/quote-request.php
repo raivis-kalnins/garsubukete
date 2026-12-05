@@ -12,7 +12,9 @@ function wp_theme_woo_quote_items() {
 }
 
 function wp_theme_woo_quote_set_items( $items ) {
-    if ( function_exists( 'WC' ) && WC()->session ) WC()->session->set( 'wp_theme_quote_items', is_array( $items ) ? $items : array() );
+    if ( ! function_exists( 'WC' ) || ! WC()->session ) return;
+    if ( $items && ! WC()->session->has_session() ) WC()->session->set_customer_session_cookie( true );
+    WC()->session->set( 'wp_theme_quote_items', is_array( $items ) ? $items : array() );
 }
 
 function wp_theme_woo_quote_count() {
@@ -23,6 +25,7 @@ function wp_theme_woo_quote_count() {
 
 function wp_theme_woo_quote_page_url() {
     $id = absint( get_option( 'wp_theme_woo_quote_page_id' ) );
+    $id = absint( apply_filters( 'wp_theme_woo_quote_page_id', $id ) );
     if ( $id && 'publish' === get_post_status( $id ) ) return get_permalink( $id );
     $page = get_page_by_path( 'request-a-quote' );
     return $page instanceof WP_Post ? get_permalink( $page ) : home_url( '/request-a-quote/' );
@@ -103,6 +106,9 @@ function wp_theme_woo_quote_add_item( $product_id, $variation_id, $quantity, $at
     if ( ! $product ) return new WP_Error( 'invalid_product', __( 'That product could not be added to the quote.', 'wp-theme-woo-support' ) );
 
     $base = wc_get_product( $product_id );
+    if ( ! $base || 'publish' !== $base->get_status() ) {
+        return new WP_Error( 'invalid_product', __( 'That product could not be added to the quote.', 'wp-theme-woo-support' ) );
+    }
     if ( $variation_id ) {
         if ( 'product_variation' !== get_post_type( $variation_id ) || absint( wp_get_post_parent_id( $variation_id ) ) !== $product_id ) {
             return new WP_Error( 'invalid_variation', __( 'Please select a valid product variation.', 'wp-theme-woo-support' ) );
@@ -157,13 +163,29 @@ function wp_theme_woo_quote_ajax_add() {
         $result = wp_theme_woo_quote_add_item( $product_id, $variation_id, $quantity, $attributes, $custom );
         if ( is_wp_error( $result ) ) wp_send_json_error( array( 'message' => $result->get_error_message() ), 400 );
     }
-    wp_send_json_success( array(
-        'message' => __( 'Added to your quote.', 'wp-theme-woo-support' ),
-        'count' => wp_theme_woo_quote_count(), 'quoteUrl' => wp_theme_woo_quote_page_url(),
-    ) );
+    wp_send_json_success( wp_theme_woo_quote_response( __( 'Added to your quote.', 'wp-theme-woo-support' ) ) );
 }
 add_action( 'wp_ajax_wp_theme_woo_quote_add', 'wp_theme_woo_quote_ajax_add' );
 add_action( 'wp_ajax_nopriv_wp_theme_woo_quote_add', 'wp_theme_woo_quote_ajax_add' );
+
+function wp_theme_woo_quote_response( $message ) {
+    return apply_filters( 'wp_theme_woo_quote_response', array(
+        'message' => $message,
+        'count' => wp_theme_woo_quote_count(),
+        'quoteUrl' => wp_theme_woo_quote_page_url(),
+    ) );
+}
+
+function wp_theme_woo_quote_ajax_remove() {
+    check_ajax_referer( 'wp_theme_woo_quote', 'nonce' );
+    $key = sanitize_key( wp_unslash( $_POST['quote_item'] ?? '' ) );
+    $items = wp_theme_woo_quote_items();
+    unset( $items[$key] );
+    wp_theme_woo_quote_set_items( $items );
+    wp_send_json_success( wp_theme_woo_quote_response( __( 'Removed from your quote.', 'wp-theme-woo-support' ) ) );
+}
+add_action( 'wp_ajax_wp_theme_woo_quote_remove', 'wp_theme_woo_quote_ajax_remove' );
+add_action( 'wp_ajax_nopriv_wp_theme_woo_quote_remove', 'wp_theme_woo_quote_ajax_remove' );
 
 function wp_theme_woo_quote_product_button() {
     global $product;
@@ -289,7 +311,15 @@ add_action( 'wp_enqueue_scripts', function() {
     $css = wp_theme_woo_support_path( 'assets/css/quote-request.css' ); $js = wp_theme_woo_support_path( 'assets/js/quote-request.js' );
     wp_enqueue_style( 'wp-theme-woo-quote', wp_theme_woo_support_url( 'assets/css/quote-request.css' ), array(), file_exists( $css ) ? filemtime( $css ) : WP_THEME_WOO_SUPPORT_VERSION );
     wp_enqueue_script( 'wp-theme-woo-quote', wp_theme_woo_support_url( 'assets/js/quote-request.js' ), array( 'jquery' ), file_exists( $js ) ? filemtime( $js ) : WP_THEME_WOO_SUPPORT_VERSION, true );
-    wp_localize_script( 'wp-theme-woo-quote', 'wpThemeWooQuote', array( 'ajaxUrl'=>admin_url( 'admin-ajax.php' ), 'nonce'=>wp_create_nonce( 'wp_theme_woo_quote' ), 'quoteUrl'=>wp_theme_woo_quote_page_url(), 'variationMessage'=>__( 'Please choose all product options first.', 'wp-theme-woo-support' ) ) );
+    wp_localize_script( 'wp-theme-woo-quote', 'wpThemeWooQuote', array(
+        'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+        'nonce' => wp_create_nonce( 'wp_theme_woo_quote' ),
+        'quoteUrl' => wp_theme_woo_quote_page_url(),
+        'language' => function_exists( 'pll_current_language' ) ? pll_current_language( 'slug' ) : '',
+        'variationMessage' => __( 'Please choose all product options first.', 'wp-theme-woo-support' ),
+        'addingMessage' => __( 'Adding…', 'wp-theme-woo-support' ),
+        'failureMessage' => __( 'Could not update your quote list.', 'wp-theme-woo-support' ),
+    ) );
 }, 30 );
 
 add_action( 'add_meta_boxes_woo_quote_request', function() {

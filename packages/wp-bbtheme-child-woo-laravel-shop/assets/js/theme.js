@@ -832,11 +832,32 @@ document.addEventListener('DOMContentLoaded', function () {
   function ready(fn){if(document.readyState!=='loading'){fn();}else{document.addEventListener('DOMContentLoaded',fn);}}
   ready(function(){
     var topButton=document.querySelector('.llg-scroll-top');
-    function updateTop(){if(!topButton)return;topButton.classList.toggle('is-visible',(window.pageYOffset||document.documentElement.scrollTop||0)>420);}
-    if(topButton){
-      updateTop();
-      window.addEventListener('scroll',updateTop,{passive:true});
-      topButton.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});
+    var header=document.querySelector('.gb-header');
+    if (header && 'ResizeObserver' in window) {
+      new ResizeObserver(function () {
+        var offset = parseInt(getComputedStyle(header).top, 10) || 0;
+        document.documentElement.style.setProperty('--gb-sticky-header-height', (header.offsetHeight + offset) + 'px');
+      }).observe(header);
+    }
+    function updateScroll() {
+      var top = window.scrollY;
+      if (topButton) topButton.classList.toggle('is-visible', top > 420);
+      if (header) {
+        var compact = header.classList.contains('gb-header-compact');
+        header.classList.toggle('gb-header-compact', top > (compact ? 24 : 120));
+      }
+    }
+    if (topButton || header) {
+      updateScroll();
+      window.addEventListener('scroll', updateScroll, { passive: true });
+    }
+    if (topButton) {
+      topButton.addEventListener('click', function () {
+        var logo = header && header.querySelector('.gb-logo');
+        if (logo) logo.focus({ preventScroll: true });
+        var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: reduceMotion ? 'instant' : 'smooth' });
+      });
     }
 
     function hideThirdPartyWhatsApp(){

@@ -1,5 +1,6 @@
 (function($){
   'use strict';
+  var pending = false;
   function setStatus(button,message,isError){
     var scope=button.closest('form.cart,.product');
     var el=scope.find('[data-quote-status]').first();
@@ -8,12 +9,15 @@
   }
   function updateCount(count){ $('[data-quote-count]').text(count); }
   function send(data,button){
+    if (pending) return;
+    pending = true;
     data.append('action','wp_theme_woo_quote_add'); data.append('nonce',wpThemeWooQuote.nonce);
-    button.prop('disabled',true).addClass('is-loading'); setStatus(button,'Adding…',false);
+    data.append('lang', wpThemeWooQuote.language || '');
+    button.prop('disabled',true).addClass('is-loading'); setStatus(button,wpThemeWooQuote.addingMessage,false);
     $.ajax({url:wpThemeWooQuote.ajaxUrl,type:'POST',data:data,processData:false,contentType:false}).done(function(res){
-      if(res&&res.success){ setStatus(button,res.data.message||'Added to quote.',false); updateCount(res.data.count||0); $(document.body).trigger('wp_theme_quote_updated',[res.data]); }
-      else setStatus(button,(res&&res.data&&res.data.message)||'Could not add this item.',true);
-    }).fail(function(xhr){ var msg=(xhr.responseJSON&&xhr.responseJSON.data&&xhr.responseJSON.data.message)||'Could not add this item.'; setStatus(button,msg,true); }).always(function(){button.prop('disabled',false).removeClass('is-loading');});
+      if(res&&res.success){ setStatus(button,res.data.message,false); updateCount(res.data.count||0); $(document.body).trigger('wp_theme_quote_updated',[res.data,button[0]]); }
+      else setStatus(button,(res&&res.data&&res.data.message)||wpThemeWooQuote.failureMessage,true);
+    }).fail(function(xhr){ var msg=(xhr.responseJSON&&xhr.responseJSON.data&&xhr.responseJSON.data.message)||wpThemeWooQuote.failureMessage; setStatus(button,msg,true); }).always(function(){pending=false;button.prop('disabled',false).removeClass('is-loading');});
   }
   $(document).on('click','[data-quote-single]',function(e){
     e.preventDefault(); var button=$(this), form=button.closest('form.cart'); if(!form.length)return;

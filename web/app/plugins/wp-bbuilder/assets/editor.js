@@ -2875,7 +2875,7 @@
           el(SelectControl,{key:'style',label:'Style hook',value:props.attributes.demoStyle||'cards',options:[{label:'Cards',value:'cards'},{label:'Hero',value:'hero'},{label:'Gallery',value:'gallery'},{label:'Logos / partners',value:'logos'},{label:'Editorial',value:'editorial'},{label:'Minimal',value:'minimal'}],onChange:function(v){props.setAttributes({demoStyle:v});}})
         ].concat(slides.map(function(slide,index){
           return el('div',{key:'slide'+index,className:'wpbb-mini-card'},[
-            el(SelectControl,{key:'type',label:'Type',value:slide.type||'card',options:[{label:'Hero',value:'hero'},{label:'Card',value:'card'},{label:'Text',value:'text'},{label:'Video',value:'video'}],onChange:function(v){updateSlide(index,'type',v);}}),
+            el(SelectControl,{key:'type',label:'Type',value:slide.type||'card',options:[{label:'Hero',value:'hero'},{label:'Packaging',value:'packaging'},{label:'Card',value:'card'},{label:'Text',value:'text'},{label:'Video',value:'video'}],onChange:function(v){updateSlide(index,'type',v);}}),
             el(TextControl,{key:'eyebrow',label:'Eyebrow',value:slide.eyebrow||'',onChange:function(v){updateSlide(index,'eyebrow',v);}}),
             el(TextControl,{key:'title',label:'Title',value:slide.title||'',onChange:function(v){updateSlide(index,'title',v);}}),
             el(TextareaControl,{key:'text',label:'Description',value:slide.text||'',onChange:function(v){updateSlide(index,'text',v);}}),

@@ -1,8 +1,7 @@
 <?php
 /**
- * Title: WP BB HOME & GARDEN Homepage
+ * Title: Garšu buķete homepage
  * Slug: wpbbshop/homepage
  * Categories: featured, wpbbshop
  */
-?>
-<!-- wp:shortcode -->[wpbbshop_home]<!-- /wp:shortcode -->
+echo garsu_bukete_home_blocks();

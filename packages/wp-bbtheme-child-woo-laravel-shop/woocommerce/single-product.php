@@ -24,7 +24,22 @@ while (have_posts()) : the_post();
       <?php if (wc_review_ratings_enabled() && $product->get_average_rating()>0) : ?><div class="llg-single-rating"><?php echo wc_get_rating_html($product->get_average_rating(),$product->get_rating_count()); ?></div><?php endif; ?>
       <div class="llg-single-price"><?php echo wp_kses_post($product->get_price_html()); ?></div>
       <?php if ($product->get_short_description()) : ?><div class="llg-single-short"><?php echo wp_kses_post(wpautop($product->get_short_description())); ?></div><?php endif; ?>
-      <div class="llg-single-buybox"><?php woocommerce_template_single_add_to_cart(); ?></div>
+      <div class="llg-single-buybox">
+        <?php
+        ob_start();
+        woocommerce_template_single_add_to_cart();
+        $cart_form = ob_get_clean();
+        echo $cart_form;
+        if (function_exists('wp_theme_woo_quote_product_button') && $product->is_type(['simple', 'external']) && !str_contains($cart_form, 'data-quote-single')) :
+            ?>
+            <form class="cart">
+                <?php
+                woocommerce_quantity_input(['min_value' => 1, 'max_value' => false, 'input_value' => 1], $product);
+                wp_theme_woo_quote_product_button();
+                ?>
+            </form>
+        <?php endif; ?>
+      </div>
       <div class="llg-single-meta-row"><?php if ($cats) : ?><div><strong><?php echo esc_html($is_en?'Category':'Kategorija'); ?>:</strong> <?php echo wp_kses_post($cats); ?></div><?php endif; ?><?php if (function_exists('wpbbshop_product_quick_actions')) { echo wpbbshop_product_quick_actions($pid, false); } ?></div>
       <div class="llg-single-trust-grid"><div><span><?php echo function_exists('wpbbshop_green_icon')?wpbbshop_green_icon('truck'):''; ?></span><strong><?php echo esc_html($is_en?'Delivery options':'Piegādes iespējas'); ?></strong><small><?php echo esc_html($is_en?'Available methods are shown at checkout':'Pieejamās iespējas redzamas noformējot pasūtījumu'); ?></small></div><div><span><?php echo function_exists('wpbbshop_green_icon')?wpbbshop_green_icon('location'):''; ?></span><strong><?php echo esc_html($is_en?'Our shops':'Mūsu veikali'); ?></strong><small><a href="<?php echo esc_url(function_exists('garsu_bukete_home_url') ? garsu_bukete_home_url() . '#veikali' : home_url('/')); ?>"><?php echo esc_html($is_en?'View shop locations':'Apskatīt veikalu adreses'); ?></a></small></div><div><span><?php echo function_exists('wpbbshop_green_icon')?wpbbshop_green_icon('shield'):''; ?></span><strong><?php echo esc_html($is_en?'Secure purchase':'Drošs pirkums'); ?></strong><small><?php echo esc_html($is_en?'Warranty and clear terms':'Garantija un skaidri noteikumi'); ?></small></div></div>
     </section>

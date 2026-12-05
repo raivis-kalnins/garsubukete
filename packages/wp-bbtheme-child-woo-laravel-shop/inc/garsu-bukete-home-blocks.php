@@ -1,0 +1,247 @@
+<?php
+defined('ABSPATH') || exit;
+
+function garsu_bukete_home_blocks(?string $language = null): string {
+    $text = static fn ($lv, $en, $ru, $option = '') => garsu_bukete_text($lv, $en, $ru, $option, $language);
+    $shop = garsu_bukete_wc_page_url('shop', $language);
+    $range_title = $text('Mūsu sortiments', 'Our range', 'Наш ассортимент', 'range_title');
+    $range_button = $text('Apskatīt sortimentu', 'Explore the range', 'Посмотреть ассортимент', 'hero_button');
+    $hero_id = absint(garsu_bukete_option('hero_image_id'));
+    $hero_image = ($hero_id ? wp_get_attachment_image_url($hero_id, 'full') : false) ?: garsu_bukete_asset('garsu-bukete-spices.webp');
+    $hero_alt = $text('Garšvielu plaukts veikalā Garšu buķete', 'Spice shelves at Garšu buķete', 'Полки со специями в Garšu buķete');
+    $meal_id = absint(garsu_bukete_option('feature_image_id'));
+    $meal_image = ($meal_id ? wp_get_attachment_image_url($meal_id, 'full') : false) ?: garsu_bukete_asset('garsu-bukete-meal.webp');
+    $meal_alt = $text('Grilēta gaļa ar tomātiem un sparģeļiem', 'Grilled meat with tomatoes and asparagus', 'Мясо на гриле с томатами и спаржей');
+    $badges = [
+        'no-salt' => $text('Bez sāls', 'No salt', 'Без соли'),
+        'no-additives' => $text('Bez E vielām', 'No E-number additives', 'Без Е-добавок'),
+        'naturally-grown' => $text('Audzēts dabīgi', 'Naturally grown', 'Выращено естественным путём'),
+    ];
+    $swiper = [
+        'className' => 'gb-home-swiper',
+        'demoStyle' => 'hero',
+        'spaceBetween' => 0,
+        'effect' => 'fade',
+        'speed' => 1100,
+        'autoplay' => false,
+        'slides' => [
+            [
+                'type' => 'packaging',
+                'image' => garsu_bukete_asset('garsu-bukete-chef.webp'),
+                'title' => $text('Garšu buķete — garšvielu maisījums gaļas ēdieniem', 'Garšu buķete — seasoning blend for meat dishes', 'Garšu buķete — смесь приправ для мясных блюд'),
+                'text' => $text('Izgatavots pēc senas uzbeku receptes.', 'Made using an old Uzbek recipe.', 'Изготовлено по старинному узбекскому рецепту.'),
+            ],
+            [
+                'type' => 'hero',
+                'image' => garsu_bukete_asset('garsu-bukete-spices.webp'),
+                'title' => $text('Mūsu veikala preču sortiments', 'Our shop’s full range', 'Наш ассортимент специй и лакомств'),
+                'text' => $text('Garšvielas, tēja, rieksti un citi gardumi.', 'Spices, teas, nuts and other treats.', 'Специи, чай, орехи и другие лакомства.'),
+                'buttonText' => $range_button,
+                'buttonUrl' => '#sortiments',
+            ],
+        ],
+    ];
+
+    ob_start();
+    ?>
+<!-- wp:group {"tagName":"main","className":"gb-home","layout":{"type":"default"}} -->
+<main class="wp-block-group gb-home">
+<!-- wp:group {"className":"gb-home-banner","layout":{"type":"default"}} -->
+<div class="wp-block-group gb-home-banner">
+<?php echo serialize_block(['blockName' => 'wpbb/swiper', 'attrs' => $swiper, 'innerBlocks' => [], 'innerContent' => []]); ?>
+</div>
+<!-- /wp:group -->
+
+<!-- wp:media-text {"mediaPosition":"right","mediaType":"image","className":"gb-wrap gb-hero"} -->
+<div class="wp-block-media-text has-media-on-the-right is-stacked-on-mobile gb-wrap gb-hero"><div class="wp-block-media-text__content">
+<!-- wp:paragraph {"className":"gb-kicker"} -->
+<p class="gb-kicker">Garšu buķete</p>
+<!-- /wp:paragraph -->
+<!-- wp:heading {"level":1} -->
+<h1 class="wp-block-heading"><?php echo esc_html($text('Garšvielas, kas iedvesmo gatavot', 'Spices that inspire you to cook', 'Специи, которые вдохновляют готовить', 'hero_title')); ?></h1>
+<!-- /wp:heading -->
+<!-- wp:paragraph {"className":"gb-lead"} -->
+<p class="gb-lead"><?php echo esc_html($text('Garšvielas, maisījumi, tēja un gardumi ikdienas maltītēm un īpašiem brīžiem.', 'Spices, blends, tea and treats for everyday meals and special occasions.', 'Специи, смеси, чай и лакомства для повседневных блюд и особых случаев.', 'hero_subtitle')); ?></p>
+<!-- /wp:paragraph -->
+<!-- wp:buttons -->
+<div class="wp-block-buttons"><!-- wp:button {"className":"gb-intro-button"} -->
+<div class="wp-block-button gb-intro-button"><a class="wp-block-button__link wp-element-button" href="#sortiments"><?php echo esc_html($range_button); ?></a></div>
+<!-- /wp:button --></div>
+<!-- /wp:buttons -->
+</div><figure class="wp-block-media-text__media"><img src="<?php echo esc_url($hero_image); ?>" alt="<?php echo esc_attr($hero_alt); ?>"/></figure></div>
+<!-- /wp:media-text -->
+
+<!-- wp:media-text {"mediaType":"image","className":"gb-wrap gb-feature"} -->
+<div class="wp-block-media-text is-stacked-on-mobile gb-wrap gb-feature"><figure class="wp-block-media-text__media"><img src="<?php echo esc_url($meal_image); ?>" alt="<?php echo esc_attr($meal_alt); ?>"/></figure><div class="wp-block-media-text__content">
+<!-- wp:paragraph {"className":"gb-kicker"} -->
+<p class="gb-kicker">Garšu buķete</p>
+<!-- /wp:paragraph -->
+<!-- wp:heading -->
+<h2 class="wp-block-heading"><?php echo esc_html($text('Garšvielas ikvienai maltītei', 'The right spice for every meal', 'Специи для каждого блюда', 'feature_title')); ?></h2>
+<!-- /wp:heading -->
+<!-- wp:paragraph -->
+<p><?php echo esc_html($text('Atklājiet rūpīgi atlasītus garšvielu maisījumus un iedvesmu jaunām garšām.', 'Discover carefully selected spice blends and inspiration for new flavours.', 'Откройте для себя тщательно подобранные смеси специй и новые вкусы.', 'feature_text')); ?></p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph -->
+<p><a href="<?php echo esc_url($shop); ?>"><?php echo esc_html($text('Skatīt katalogu', 'Browse the catalogue', 'Перейти в каталог')); ?> →</a></p>
+<!-- /wp:paragraph -->
+</div></div>
+<!-- /wp:media-text -->
+
+<!-- wp:group {"className":"gb-wrap gb-quality-badges","layout":{"type":"default"}} -->
+<div class="wp-block-group gb-wrap gb-quality-badges">
+<?php foreach ($badges as $file => $label) : ?>
+<!-- wp:image -->
+<figure class="wp-block-image"><img src="<?php echo esc_url(garsu_bukete_asset('garsu-bukete-' . $file . '.webp')); ?>" alt=""/><figcaption class="wp-element-caption"><?php echo esc_html($label); ?></figcaption></figure>
+<!-- /wp:image -->
+<?php endforeach; ?>
+</div>
+<!-- /wp:group -->
+
+<!-- wp:group {"tagName":"section","anchor":"sortiments","className":"gb-range","layout":{"type":"default"}} -->
+<section class="wp-block-group gb-range" id="sortiments">
+<!-- wp:group {"className":"gb-wrap","layout":{"type":"default"}} -->
+<div class="wp-block-group gb-wrap">
+<!-- wp:group {"className":"gb-section-head","layout":{"type":"default"}} -->
+<div class="wp-block-group gb-section-head">
+<!-- wp:heading -->
+<h2 class="wp-block-heading"><?php echo garsu_bukete_two_tone_heading($range_title); ?></h2>
+<!-- /wp:heading -->
+<!-- wp:paragraph -->
+<p><a href="<?php echo esc_url($shop); ?>"><?php echo esc_html($text('Preču katalogs', 'Product catalogue', 'Каталог товаров')); ?> →</a></p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+<!-- wp:shortcode -->
+[garsu_bukete_category_grid]
+<!-- /wp:shortcode -->
+</div>
+<!-- /wp:group -->
+</section>
+<!-- /wp:group -->
+
+<!-- wp:group {"tagName":"section","anchor":"veikali","className":"gb-wrap gb-stores","layout":{"type":"default"}} -->
+<section class="wp-block-group gb-wrap gb-stores" id="veikali">
+<!-- wp:heading -->
+<h2 class="wp-block-heading"><?php echo garsu_bukete_two_tone_heading($text('Mūsu veikali', 'Our shops', 'Наши магазины', 'stores_title')); ?></h2>
+<!-- /wp:heading -->
+<!-- wp:group {"className":"gb-store-grid","layout":{"type":"default"}} -->
+<div class="wp-block-group gb-store-grid">
+<?php for ($number = 1; $number <= 3; $number++) :
+    $name = garsu_bukete_option('store_' . $number . '_name');
+    $address = garsu_bukete_option('store_' . $number . '_address');
+    if ($name === '' && $address === '') {
+        continue;
+    }
+    ?>
+<!-- wp:paragraph -->
+<p><strong><?php echo esc_html($name); ?></strong><br><?php echo esc_html($address); ?></p>
+<!-- /wp:paragraph -->
+<?php endfor; ?>
+</div>
+<!-- /wp:group -->
+<?php
+$address = garsu_bukete_option('wholesale_address');
+$phones = preg_split('/\R/u', garsu_bukete_option('wholesale_phones'), -1, PREG_SPLIT_NO_EMPTY);
+$email = sanitize_email(garsu_bukete_option('wholesale_email'));
+if ($address || $phones || $email) :
+    ?>
+<!-- wp:group {"className":"gb-wholesale","layout":{"type":"default"}} -->
+<div class="wp-block-group gb-wholesale">
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading"><?php echo esc_html($text('Vairumtirdzniecība', 'Wholesale', 'Оптовые продажи')); ?></h3>
+<!-- /wp:heading -->
+<!-- wp:paragraph -->
+<p><?php echo esc_html($address); ?><?php foreach ($phones as $phone) : ?> <a href="tel:<?php echo esc_attr(preg_replace('/[^0-9+]/', '', $phone)); ?>"><?php echo esc_html(trim($phone)); ?></a><?php endforeach; ?><?php if ($email) : ?> <a href="mailto:<?php echo esc_attr($email); ?>"><?php echo esc_html($email); ?></a><?php endif; ?></p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+<?php endif; ?>
+</section>
+<!-- /wp:group -->
+</main>
+<!-- /wp:group -->
+    <?php
+    return trim(ob_get_clean());
+}
+
+add_action('init', static function () {
+    add_shortcode('garsu_bukete_category_grid', 'garsu_bukete_category_grid');
+});
+
+add_filter('render_block_core/media-text', static function (string $html, array $block): string {
+    $classes = explode(' ', $block['attrs']['className'] ?? '');
+    if (!in_array('gb-hero', $classes, true)) {
+        return $html;
+    }
+
+    $ring = '<svg class="gb-intro-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false">'
+        . '<circle class="gb-intro-ring-track" cx="50" cy="50" r="50" vector-effect="non-scaling-stroke"/>'
+        . '<circle class="gb-intro-ring-progress" cx="50" cy="50" r="50" pathLength="100" vector-effect="non-scaling-stroke"/>'
+        . '</svg>';
+
+    return str_replace('</figure>', $ring . '</figure>', $html);
+}, 10, 2);
+
+add_filter('render_block_wpbb/swiper', static function (string $html, array $block): string {
+    if (($block['attrs']['className'] ?? '') !== 'gb-home-swiper') {
+        return $html;
+    }
+
+    foreach ($block['attrs']['slides'] ?? [] as $slide) {
+        if (($slide['type'] ?? '') !== 'hero') {
+            continue;
+        }
+        $title = sanitize_text_field($slide['title'] ?? '');
+        $parts = preg_split('/\s+/u', $title, 3);
+        if (count($parts) === 3) {
+            $heading = '<h2 class="wpbb-swiper-slide__title">';
+            $html = str_replace(
+                $heading . esc_html($title) . '</h2>',
+                $heading . esc_html($parts[0] . ' ' . $parts[1]) . ' <span class="wpbb-swiper-slide__title-accent">' . esc_html($parts[2]) . '</span></h2>',
+                $html
+            );
+        }
+    }
+
+    return $html;
+}, 10, 2);
+
+function garsu_bukete_is_legacy_home(string $content): bool {
+    foreach (parse_blocks($content) as $block) {
+        if (!in_array($block['blockName'], [null, 'core/shortcode'], true) ||
+            !in_array(trim($block['innerHTML']), ['', '[wpbbshop_home]'], true)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+function garsu_bukete_migrate_home_pages(int $post_id): array {
+    $front_id = absint(get_option('page_on_front'));
+    $translations = function_exists('pll_get_post_translations') ? pll_get_post_translations($front_id) : [];
+    if (!$front_id || !in_array($post_id, array_map('absint', array_merge([$front_id], array_values($translations))), true)) {
+        return [];
+    }
+
+    $updated = [];
+    foreach (array_unique(array_merge([$front_id], array_values($translations))) as $id) {
+        $post = get_post($id);
+        if (!$post || !current_user_can('edit_post', $id) || !garsu_bukete_is_legacy_home($post->post_content)) {
+            continue;
+        }
+        $language = function_exists('pll_get_post_language') ? pll_get_post_language($id, 'slug') : null;
+        $result = wp_update_post([
+            'ID' => $id,
+            'post_content' => wp_slash(garsu_bukete_home_blocks($language ?: null)),
+        ], true);
+        $updated[$id] = $result;
+    }
+
+    return $updated;
+}
+
+add_action('load-post.php', static function () {
+    garsu_bukete_migrate_home_pages(absint($_GET['post'] ?? 0));
+});

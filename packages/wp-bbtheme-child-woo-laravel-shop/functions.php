@@ -1409,24 +1409,26 @@ function wpbbshop_v27_archive_load_more_button($query = null) {
     global $wp_query;
     if (!$query) { $query = $wp_query; }
     if (!$query || empty($query->max_num_pages) || (int)$query->max_num_pages < 2) { return ''; }
+    $page = max(1, (int) $query->get('paged'));
+    if ($page >= (int) $query->max_num_pages) { return ''; }
     $ctx = wpbbshop_v27_archive_term_context();
     $min = isset($_GET['min_price']) ? wc_clean(wp_unslash($_GET['min_price'])) : '';
     $max = isset($_GET['max_price']) ? wc_clean(wp_unslash($_GET['max_price'])) : '';
     $onsale = isset($_GET['onsale']) ? '1' : '';
     $orderby = isset($_GET['orderby']) ? wc_clean(wp_unslash($_GET['orderby'])) : '';
-    return '<div class="wpbbshop-load-more-wrap"><button type="button" class="wpbbshop-load-more btn btn-danger" data-page="1" data-max="' . esc_attr((int)$query->max_num_pages) . '" data-taxonomy="' . esc_attr($ctx['taxonomy']) . '" data-term="' . esc_attr($ctx['term']) . '" data-search="' . esc_attr($ctx['search']) . '" data-min-price="' . esc_attr($min) . '" data-max-price="' . esc_attr($max) . '" data-onsale="' . esc_attr($onsale) . '" data-orderby="' . esc_attr($orderby) . '"><span class="wpbbshop-load-more-text">Ielādēt vairāk preces</span></button></div>';
+    return '<div class="wpbbshop-load-more-wrap"><button type="button" class="wpbbshop-load-more btn btn-danger" data-page="' . esc_attr($page) . '" data-max="' . esc_attr((int)$query->max_num_pages) . '" data-taxonomy="' . esc_attr($ctx['taxonomy']) . '" data-term="' . esc_attr($ctx['term']) . '" data-search="' . esc_attr($ctx['search']) . '" data-min-price="' . esc_attr($min) . '" data-max-price="' . esc_attr($max) . '" data-onsale="' . esc_attr($onsale) . '" data-orderby="' . esc_attr($orderby) . '"><span class="wpbbshop-load-more-text">Ielādēt vairāk preces</span></button></div>';
 }
 
 function wpbbshop_v27_build_product_query_args($page, $request) {
-    $ppp = absint(wpbbshop_get_theme_option('archive_per_page', '12'));
-    if (!$ppp) { $ppp = 12; }
+    $ppp = (int) apply_filters('loop_shop_per_page', wc_get_default_products_per_row() * wc_get_default_product_rows_per_page());
     $args = array(
         'post_type' => 'product',
         'post_status' => 'publish',
         'posts_per_page' => $ppp,
         'paged' => max(1, absint($page)),
-        'meta_query' => class_exists('WC') ? WC()->query->get_meta_query() : array(),
-        'tax_query' => class_exists('WC') ? WC()->query->get_tax_query() : array(),
+        'lang' => '',
+        'meta_query' => WC()->query->get_meta_query(),
+        'tax_query' => WC()->query->get_tax_query(),
     );
     if (!empty($request['taxonomy']) && !empty($request['term'])) {
         $tax = sanitize_key($request['taxonomy']);
@@ -1447,7 +1449,9 @@ function wpbbshop_v27_build_product_query_args($page, $request) {
         $sale_ids = wc_get_product_ids_on_sale();
         $args['post__in'] = !empty($sale_ids) ? $sale_ids : array(0);
     }
-    $orderby = isset($request['orderby']) ? sanitize_key($request['orderby']) : '';
+    $orderby = !empty($request['orderby']) ? sanitize_key($request['orderby']) : get_option('woocommerce_default_catalog_orderby', 'menu_order');
+    $ordering = explode('-', $orderby, 2);
+    $args = array_merge($args, WC()->query->get_catalog_ordering_args($ordering[0], $ordering[1] ?? ''));
     if ($orderby === 'price') { $args['meta_key'] = '_price'; $args['orderby'] = 'meta_value_num'; $args['order'] = 'ASC'; }
     elseif ($orderby === 'price-desc') { $args['meta_key'] = '_price'; $args['orderby'] = 'meta_value_num'; $args['order'] = 'DESC'; }
     elseif ($orderby === 'popularity') { $args['meta_key'] = 'total_sales'; $args['orderby'] = 'meta_value_num'; $args['order'] = 'DESC'; }
@@ -1457,6 +1461,17 @@ function wpbbshop_v27_build_product_query_args($page, $request) {
 
 add_action('wp_ajax_wpbbshop_load_more_products', 'wpbbshop_v27_load_more_products');
 add_action('wp_ajax_nopriv_wpbbshop_load_more_products', 'wpbbshop_v27_load_more_products');
+add_filter('woocommerce_get_catalog_ordering_args', static function (array $args, string $orderby): array {
+    if ($orderby === 'menu_order') {
+        $args['orderby'] = 'menu_order date ID';
+    }
+    return $args;
+}, 99, 2);
+add_action('pre_get_posts', static function (WP_Query $query): void {
+    if ($query->is_main_query() && $query->get('wc_query') === 'product_query' && $query->get('orderby') === 'menu_order date') {
+        $query->set('orderby', 'menu_order date ID');
+    }
+}, PHP_INT_MAX);
 function wpbbshop_v27_load_more_products() {
     check_ajax_referer('wpbbshop_ajax', 'nonce');
     if (!class_exists('WooCommerce')) { wp_send_json_error(array('message'=>'WooCommerce nav aktīvs.')); }
