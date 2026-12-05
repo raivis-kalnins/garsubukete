@@ -22,6 +22,14 @@ function garsu_bukete_text(string $lv, string $en, string $ru, string $option = 
     return ['en' => $en, 'ru' => $ru, 'lv' => $lv][$language];
 }
 
+function garsu_bukete_two_tone_heading(string $title): string {
+    $words = preg_split('/\s+/u', trim($title), 2);
+    if (!$words || count($words) < 2) {
+        return esc_html($title);
+    }
+    return '<span class="gb-heading-prefix">' . esc_html($words[0]) . '</span> ' . esc_html($words[1]);
+}
+
 function garsu_bukete_home_url(): string {
     return function_exists('pll_home_url') ? pll_home_url() : home_url('/');
 }
@@ -203,6 +211,66 @@ function garsu_bukete_header(): string {
     <?php return ob_get_clean();
 }
 
+function garsu_bukete_home_banner(string $shop): string {
+    if (!WP_Block_Type_Registry::get_instance()->is_registered('wpbb/swiper')) {
+        return '';
+    }
+
+    $slides = [
+        [
+            'type' => 'hero',
+            'image' => garsu_bukete_asset('garsu-bukete-chef.webp'),
+            'title' => garsu_bukete_text('Garšvielu maisījums', 'Seasoning blend', 'Смесь приправ'),
+            'titleAccent' => garsu_bukete_text('gaļas ēdieniem', 'for meat dishes', 'для мясных блюд'),
+            'text' => garsu_bukete_text('Garšvielu maisījums cepšanai, grilēšanai un marinādēm.', 'A spice blend for roasting, grilling and marinades.', 'Смесь специй для запекания, гриля и маринадов.'),
+            'buttonText' => garsu_bukete_text('Preču katalogs', 'Product catalogue', 'Каталог товаров'),
+            'buttonUrl' => $shop,
+        ],
+        [
+            'type' => 'hero',
+            'image' => garsu_bukete_asset('garsu-bukete-spices.webp'),
+            'title' => garsu_bukete_text('Mūsu veikala', 'Our shop’s', 'Наш ассортимент'),
+            'titleAccent' => garsu_bukete_text('preču sortiments', 'full range', 'специй и лакомств'),
+            'text' => garsu_bukete_text('Garšvielas, tēja, rieksti un citi gardumi.', 'Spices, teas, nuts and other treats.', 'Специи, чай, орехи и другие лакомства.'),
+            'buttonText' => garsu_bukete_text('Apskatīt sortimentu', 'Explore the range', 'Посмотреть ассортимент', 'hero_button'),
+            'buttonUrl' => '#sortiments',
+        ],
+    ];
+    $headings = [];
+    $opening_tag = '<h2 class="wpbb-swiper-slide__title">';
+    foreach ($slides as &$slide) {
+        $title = esc_html($slide['title']);
+        $accent = esc_html($slide['titleAccent']);
+        $slide['title'] .= ' ' . $slide['titleAccent'];
+        unset($slide['titleAccent']);
+
+        $headings[$opening_tag . $title . ' ' . $accent . '</h2>'] = $opening_tag
+            . $title . ' <span class="wpbb-swiper-slide__title-accent">' . $accent . '</span></h2>';
+    }
+    unset($slide);
+
+    $script = '/assets/js/garsu-bukete-banner.js';
+    wp_enqueue_script('garsu-bukete-banner', get_stylesheet_directory_uri() . $script, ['wpbb-swiper-init'], (string) filemtime(get_stylesheet_directory() . $script), true);
+
+    $banner = render_block([
+        'blockName' => 'wpbb/swiper',
+        'attrs' => [
+            'demoStyle' => 'hero',
+            'spaceBetween' => 0,
+            'effect' => 'fade',
+            'speed' => 1100,
+            'autoplay' => true,
+            'autoplayDelay' => 8500,
+            'slides' => $slides,
+        ],
+        'innerBlocks' => [],
+        'innerHTML' => '',
+        'innerContent' => [],
+    ]);
+
+    return strtr($banner, $headings) . '<div class="wpbb-swiper-progress" aria-hidden="true"></div>';
+}
+
 function garsu_bukete_home(): string {
     $shop = garsu_bukete_wc_page_url('shop');
     $terms = garsu_bukete_categories();
@@ -217,6 +285,7 @@ function garsu_bukete_home(): string {
     $phones = preg_split('/\r\n|\r|\n/', garsu_bukete_option('wholesale_phones'));
     ob_start(); ?>
     <main class="gb-home">
+        <div class="gb-home-banner"><?php echo garsu_bukete_home_banner($shop); ?></div>
         <section class="gb-wrap gb-hero">
             <div class="gb-hero-copy">
                 <p class="gb-kicker">Garšu buķete</p>
@@ -242,16 +311,24 @@ function garsu_bukete_home(): string {
         <section class="gb-range" id="sortiments">
             <div class="gb-wrap">
                 <div class="gb-section-head">
-                    <h2><?php echo esc_html(garsu_bukete_text('Mūsu sortiments', 'Our range', 'Наш ассортимент', 'range_title')); ?></h2>
+                    <h2><?php echo garsu_bukete_two_tone_heading(garsu_bukete_text('Mūsu sortiments', 'Our range', 'Наш ассортимент', 'range_title')); ?></h2>
                     <?php if ($shop) : ?><a href="<?php echo esc_url($shop); ?>"><?php echo esc_html(garsu_bukete_text('Preču katalogs', 'Product catalogue', 'Каталог товаров')); ?> <span aria-hidden="true">→</span></a><?php endif; ?>
                 </div>
                 <div class="gb-category-grid">
                     <?php foreach ($terms as $term) :
                         $url = get_term_link($term);
-                        $image_id = absint(get_term_meta($term->term_id, 'thumbnail_id', true));
+                        $category_photo = match ($term->slug) {
+                            'teja', 'tea', 'chai' => 'garsu-bukete-tea.webp',
+                            'rieksti', 'nuts', 'orehi' => 'garsu-bukete-nuts.webp',
+                            'graudaugi', 'grains', 'krupy' => 'garsu-bukete-grains.webp',
+                            default => '',
+                        };
+                        $category_image = $category_photo
+                            ? '<img class="gb-category-image" src="' . esc_url(garsu_bukete_asset($category_photo)) . '" width="480" height="480" alt="" loading="lazy">'
+                            : wp_get_attachment_image(absint(get_term_meta($term->term_id, 'thumbnail_id', true)), 'medium_large', false, ['class' => 'gb-category-image', 'alt' => '', 'loading' => 'lazy']);
                         ?>
                         <article class="gb-category">
-                            <?php if ($image_id) : ?><a class="gb-category-media" href="<?php echo esc_url($url); ?>" tabindex="-1" aria-hidden="true"><?php echo wp_get_attachment_image($image_id, 'medium_large', false, ['class' => 'gb-category-image', 'alt' => '', 'loading' => 'lazy']); ?></a><?php else : ?><div class="gb-category-placeholder" aria-hidden="true"><?php echo function_exists('wpbbshop_category_icon_html') ? wpbbshop_category_icon_html($term) : ''; ?></div><?php endif; ?>
+                            <?php if ($category_image) : ?><a class="gb-category-media" href="<?php echo esc_url($url); ?>" tabindex="-1" aria-hidden="true"><?php echo $category_image; ?></a><?php else : ?><div class="gb-category-placeholder" aria-hidden="true"><?php echo function_exists('wpbbshop_category_icon_html') ? wpbbshop_category_icon_html($term) : ''; ?></div><?php endif; ?>
                             <h3><?php if (!is_wp_error($url)) : ?><a href="<?php echo esc_url($url); ?>"><?php echo esc_html($term->name); ?></a><?php else : echo esc_html($term->name); endif; ?></h3>
                             <?php if (trim((string) $term->description) !== '') : ?><p><?php echo wp_kses_post(wpautop($term->description)); ?></p><?php endif; ?>
                             <?php if (!is_wp_error($url)) : ?><a class="gb-category-link" href="<?php echo esc_url($url); ?>"><?php echo esc_html(garsu_bukete_text('Apskatīt kategoriju', 'Browse category', 'Посмотреть категорию')); ?> <span aria-hidden="true">→</span></a><?php endif; ?>
@@ -261,7 +338,7 @@ function garsu_bukete_home(): string {
             </div>
         </section>
         <section class="gb-wrap gb-stores" id="veikali">
-            <h2><?php echo esc_html(garsu_bukete_text('Mūsu veikali', 'Our shops', 'Наши магазины', 'stores_title')); ?></h2>
+            <h2><?php echo garsu_bukete_two_tone_heading(garsu_bukete_text('Mūsu veikali', 'Our shops', 'Наши магазины', 'stores_title')); ?></h2>
             <div class="gb-store-grid">
                 <?php foreach ($stores as [$name, $address]) : ?>
                     <div><strong><?php echo esc_html($name); ?></strong><p><?php echo esc_html($address); ?></p></div>
@@ -318,25 +395,29 @@ function garsu_bukete_footer(): string {
                 <?php if ($details['vat_number']) : ?><p><?php echo esc_html(garsu_bukete_text('PVN Nr.', 'VAT No.', 'НДС №')); ?>: <?php echo esc_html($details['vat_number']); ?></p><?php endif; ?>
                 <?php if ($details['bank_details']) : ?><p><?php echo nl2br(esc_html($details['bank_details'])); ?></p><?php endif; ?>
             </div>
+        </div>
+        <div class="gb-wrap gb-footer-resources">
             <div class="gb-footer-stores">
                 <strong><?php echo esc_html(garsu_bukete_text('Informācija', 'Information', 'Информация')); ?></strong>
-                <?php echo function_exists('wpbbshop_nav_menu') ? wpbbshop_nav_menu('footer', [
-                    garsu_bukete_text('Par mums', 'About us', 'О нас') => garsu_bukete_post_url(5),
-                    garsu_bukete_text('Piegāde un apmaksa', 'Delivery and payment', 'Доставка и оплата') => garsu_bukete_post_url(16),
-                    garsu_bukete_text('Pirkšanas noteikumi', 'Purchase terms', 'Условия покупки') => garsu_bukete_post_url(19),
-                    garsu_bukete_text('Kontakti', 'Contact', 'Контакты') => garsu_bukete_post_url(9),
-                ]) : ''; ?>
-                <a href="<?php echo esc_url(garsu_bukete_home_url() . '#veikali'); ?>"><?php echo esc_html(garsu_bukete_text('Mūsu veikali', 'Our shops', 'Наши магазины')); ?></a>
-                <div class="gb-footer-comparison">
-                    <strong><?php echo esc_html(garsu_bukete_text('Cenu salīdzināšana', 'Price comparison', 'Сравнение цен')); ?></strong>
-                    <?php if ($comparison_badges) : ?><div class="wpbbshop-compare-badges"><?php echo $comparison_badges; ?></div><?php endif; ?>
-                    <div class="gb-footer-feed-links">
-                        <?php foreach ($comparison_feeds as $feed => $label) : ?>
-                            <?php if (!function_exists('wpbbshop_compare_feed_enabled') || wpbbshop_compare_feed_enabled($feed)) : ?>
-                                <a href="<?php echo esc_url(function_exists('wpbbshop_compare_feed_url') ? wpbbshop_compare_feed_url($feed) : home_url('/' . $feed . '.xml')); ?>"><?php echo esc_html($label); ?></a>
-                            <?php endif; ?>
-                        <?php endforeach; ?>
-                    </div>
+                <div class="gb-footer-links">
+                    <?php echo function_exists('wpbbshop_nav_menu') ? wpbbshop_nav_menu('footer', [
+                        garsu_bukete_text('Par mums', 'About us', 'О нас') => garsu_bukete_post_url(5),
+                        garsu_bukete_text('Piegāde un apmaksa', 'Delivery and payment', 'Доставка и оплата') => garsu_bukete_post_url(16),
+                        garsu_bukete_text('Pirkšanas noteikumi', 'Purchase terms', 'Условия покупки') => garsu_bukete_post_url(19),
+                        garsu_bukete_text('Kontakti', 'Contact', 'Контакты') => garsu_bukete_post_url(9),
+                    ]) : ''; ?>
+                    <a href="<?php echo esc_url(garsu_bukete_home_url() . '#veikali'); ?>"><?php echo esc_html(garsu_bukete_text('Mūsu veikali', 'Our shops', 'Наши магазины')); ?></a>
+                </div>
+            </div>
+            <div class="gb-footer-comparison">
+                <strong><?php echo esc_html(garsu_bukete_text('Cenu salīdzināšana', 'Price comparison', 'Сравнение цен')); ?></strong>
+                <?php if ($comparison_badges) : ?><div class="wpbbshop-compare-badges"><?php echo $comparison_badges; ?></div><?php endif; ?>
+                <div class="gb-footer-feed-links">
+                    <?php foreach ($comparison_feeds as $feed => $label) : ?>
+                        <?php if (!function_exists('wpbbshop_compare_feed_enabled') || wpbbshop_compare_feed_enabled($feed)) : ?>
+                            <a href="<?php echo esc_url(function_exists('wpbbshop_compare_feed_url') ? wpbbshop_compare_feed_url($feed) : home_url('/' . $feed . '.xml')); ?>"><?php echo esc_html($label); ?></a>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
                 </div>
             </div>
         </div>
@@ -418,8 +499,8 @@ add_filter('pre_get_document_title', static function (string $title): string {
     return is_front_page() ? get_bloginfo('name') : $title;
 }, 100);
 
-add_filter('woocommerce_placeholder_img_src', static function (string $url): string {
-    return get_option('woocommerce_placeholder_image') ? $url : garsu_bukete_asset('garsu-bukete-placeholder.webp');
+add_filter('woocommerce_placeholder_img_src', static function (): string {
+    return garsu_bukete_asset('garsu-bukete-logo-transparent.png');
 });
 
 add_action('admin_head', static function () {
