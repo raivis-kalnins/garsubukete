@@ -1,6 +1,32 @@
 <?php
 defined('ABSPATH') || exit;
 
+function garsu_bukete_contact_cta_blocks(?string $language = null): string {
+    $heading = garsu_bukete_text('Jautājumi par precēm vai pasūtījumu?', 'Questions about products or an order?', 'Есть вопросы о товарах или заказе?', '', $language);
+    $button = garsu_bukete_text('Sazinieties ar mums', 'Contact us', 'Связаться с нами', '', $language);
+    $url = garsu_bukete_post_url(9, $language);
+    if ($url === '') {
+        return '';
+    }
+
+    ob_start();
+    ?>
+<!-- wp:group {"tagName":"section","className":"gb-wrap gb-contact-cta","layout":{"type":"default"}} -->
+<section class="wp-block-group gb-wrap gb-contact-cta">
+<!-- wp:heading -->
+<h2 class="wp-block-heading"><?php echo esc_html($heading); ?></h2>
+<!-- /wp:heading -->
+<!-- wp:buttons -->
+<div class="wp-block-buttons"><!-- wp:button -->
+<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="<?php echo esc_url($url); ?>"><?php echo esc_html($button); ?></a></div>
+<!-- /wp:button --></div>
+<!-- /wp:buttons -->
+</section>
+<!-- /wp:group -->
+    <?php
+    return trim(ob_get_clean());
+}
+
 function garsu_bukete_home_blocks(?string $language = null): string {
     $text = static fn ($lv, $en, $ru, $option = '') => garsu_bukete_text($lv, $en, $ru, $option, $language);
     $shop = garsu_bukete_wc_page_url('shop', $language);
@@ -162,7 +188,7 @@ if ($address || $phones || $email) :
 </main>
 <!-- /wp:group -->
     <?php
-    return trim(ob_get_clean());
+    return trim(ob_get_clean()) . "\n\n" . garsu_bukete_contact_cta_blocks($language);
 }
 
 add_action('init', static function () {
@@ -218,23 +244,31 @@ function garsu_bukete_is_legacy_home(string $content): bool {
     return true;
 }
 
-function garsu_bukete_migrate_home_pages(int $post_id): array {
+function garsu_bukete_home_page_ids(): array {
     $front_id = absint(get_option('page_on_front'));
+    if (!$front_id) {
+        return [];
+    }
     $translations = function_exists('pll_get_post_translations') ? pll_get_post_translations($front_id) : [];
-    if (!$front_id || !in_array($post_id, array_map('absint', array_merge([$front_id], array_values($translations))), true)) {
+    return array_unique(array_map('absint', array_merge([$front_id], array_values($translations))));
+}
+
+function garsu_bukete_migrate_home_pages(int $post_id): array {
+    $home_pages = garsu_bukete_home_page_ids();
+    if (!in_array($post_id, $home_pages, true)) {
         return [];
     }
 
     $updated = [];
-    foreach (array_unique(array_merge([$front_id], array_values($translations))) as $id) {
+    foreach ($home_pages as $id) {
         $post = get_post($id);
         if (!$post || !current_user_can('edit_post', $id) || !garsu_bukete_is_legacy_home($post->post_content)) {
             continue;
         }
-        $language = function_exists('pll_get_post_language') ? pll_get_post_language($id, 'slug') : null;
+        $language = function_exists('pll_get_post_language') ? (pll_get_post_language($id, 'slug') ?: null) : null;
         $result = wp_update_post([
             'ID' => $id,
-            'post_content' => wp_slash(garsu_bukete_home_blocks($language ?: null)),
+            'post_content' => wp_slash(garsu_bukete_home_blocks($language)),
         ], true);
         $updated[$id] = $result;
     }
@@ -242,6 +276,28 @@ function garsu_bukete_migrate_home_pages(int $post_id): array {
     return $updated;
 }
 
+function garsu_bukete_append_home_contact_cta(int $id) {
+    $post = get_post($id);
+    if (!$post || !in_array($id, garsu_bukete_home_page_ids(), true) || !current_user_can('edit_post', $id) ||
+        garsu_bukete_is_legacy_home($post->post_content) || str_contains($post->post_content, 'gb-contact-cta') ||
+        get_post_meta($id, '_gb_contact_cta_added', true)) {
+        return null;
+    }
+
+    $language = function_exists('pll_get_post_language') ? (pll_get_post_language($id, 'slug') ?: null) : null;
+    $cta = garsu_bukete_contact_cta_blocks($language);
+    if ($cta === '') {
+        return null;
+    }
+    $result = wp_update_post(['ID' => $id, 'post_content' => wp_slash($post->post_content . "\n\n" . $cta)], true);
+    if (!is_wp_error($result)) {
+        update_post_meta($id, '_gb_contact_cta_added', 1);
+    }
+    return $result;
+}
+
 add_action('load-post.php', static function () {
-    garsu_bukete_migrate_home_pages(absint($_GET['post'] ?? 0));
+    $id = absint($_GET['post'] ?? 0);
+    garsu_bukete_migrate_home_pages($id);
+    garsu_bukete_append_home_contact_cta($id);
 });

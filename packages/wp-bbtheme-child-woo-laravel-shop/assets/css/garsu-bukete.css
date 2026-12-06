@@ -4,10 +4,130 @@
     --gb-grey: #57575b;
     --gb-paper: #fff;
     --gb-line: #e5e2e0;
+    --gb-button-radius: 7px;
     color: var(--gb-ink);
     background: #fff;
 }
 .gb-store .gb-wrap { width: min(1240px, calc(100% - 64px)); margin-inline: auto; }
+/* Important declarations in this layer take precedence over legacy WooCommerce and theme button styles. */
+@layer gb-brand-buttons {
+    .gb-store :is(
+        .gb-nav-contact, .gb-button, .gb-product-quote, .gb-quote-primary,
+        .wp-theme-quote-floating, .wp-block-button__link, .wp-element-button,
+        .wpbbshop-contact-submit, .wp-theme-add-to-quote, .wpbbshop-load-more,
+        .llg-card-cart, .btn-primary, .btn-danger, #place_order, .wpbb-swiper-slide__actions a,
+        .woocommerce :is(a.button, button.button, input.button),
+        .wp-theme-quote-page .button
+    ):not(:where(.minus, .plus, .show-password-input, .wp-element-button.has-background)) {
+        border-color: var(--gb-red) !important;
+        border-radius: var(--gb-button-radius) !important;
+        background: var(--gb-red) !important;
+        color: #fff !important;
+        text-decoration: none !important;
+    }
+    .gb-store :is(
+        .gb-nav-contact, .gb-button, .gb-product-quote, .gb-quote-primary,
+        .wp-theme-quote-floating, .wp-block-button__link, .wp-element-button,
+        .wpbbshop-contact-submit, .wp-theme-add-to-quote, .wpbbshop-load-more,
+        .llg-card-cart, .btn-primary, .btn-danger, #place_order, .wpbb-swiper-slide__actions a,
+        .woocommerce :is(a.button, button.button, input.button),
+        .wp-theme-quote-page .button
+    ):not(:where(.minus, .plus, .show-password-input, .wp-element-button.has-background)):hover {
+        border-color: #a71c2a !important;
+        background: #a71c2a !important;
+    }
+}
+.gb-contact-maps { margin-block: 28px; }
+.gb-store .llg-info-pro .gb-business-details { margin-top: 26px; }
+.gb-contact-maps-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+.gb-contact-map {
+    display: grid;
+    grid-template-rows: auto 1fr auto auto;
+    gap: 8px;
+    padding: clamp(12px, 2vw, 18px);
+    background: #fff;
+    border: 1px solid var(--gb-line);
+    border-radius: 12px;
+}
+.gb-contact-map h3 { margin: 0; color: var(--gb-ink); font-size: 1.12rem; font-weight: 750; }
+.gb-contact-map p { margin: 0; color: var(--gb-grey); }
+.gb-contact-map iframe {
+    grid-row: 3;
+    display: block;
+    width: 100%;
+    height: clamp(220px, 28vw, 320px);
+    border: 0;
+    border-radius: 8px;
+    background: #f3f1ef;
+}
+.gb-contact-map a { grid-row: 4; justify-self: start; color: #a71c2a; font-weight: 700; text-decoration: underline; }
+.gb-store .wpbbshop-page-shell:has(.gb-contact-maps) .wpbbshop-page-heading {
+    border-color: #a71c2a !important;
+    background: linear-gradient(115deg, #a71c2a, #c6202e) !important;
+}
+.gb-store .wpbbshop-page-shell:has(.gb-contact-maps) .wpbbshop-page-heading :is(h1, .wpbbshop-page-kicker) {
+    color: #fff !important;
+}
+.gb-store .llg-contact-managed h3,
+.gb-store .llg-info-pro:has(.gb-contact-maps) .llg-info-intro > :is(span, .gb-contact-kicker) { color: #a71c2a !important; }
+.gb-store .llg-info-intro > .gb-contact-kicker { margin-bottom: 6px; font-size: .82rem; font-weight: 800; }
+.gb-store .llg-info-pro:has(.gb-contact-maps) .llg-info-intro {
+    border-color: var(--gb-line) !important;
+    background: linear-gradient(120deg, #faf9f8, #efeeed) !important;
+}
+body.gb-store.wpbbshop-theme .wpbbshop-contact-form .wpbbshop-contact-submit {
+    background: #a71c2a !important;
+    color: #fff !important;
+}
+body.gb-store.wpbbshop-theme .wpbbshop-contact-form .wpbbshop-contact-submit:hover {
+    background: #891422 !important;
+}
+.gb-store .wpbbshop-contact-form :is(input, textarea, select, button):focus-visible {
+    outline: 2px solid #a71c2a;
+    outline-offset: 2px;
+}
+.gb-store .gb-contact-cta {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 18px 28px;
+    margin-block: 0 clamp(24px, 5vw, 56px);
+    padding: clamp(22px, 4vw, 40px);
+    border: 1px solid #eadbdd;
+    border-inline-start: 4px solid var(--gb-red);
+    border-radius: 12px;
+    background: linear-gradient(115deg, #faf9f8 28%, #faeeee);
+}
+.gb-contact-cta .wp-block-heading {
+    margin: 0;
+    color: var(--gb-ink);
+    max-width: 33ch;
+    font-size: clamp(1.3rem, 3vw, 1.9rem);
+    font-weight: 800;
+    line-height: 1.18;
+    text-wrap: balance;
+}
+.gb-contact-cta .wp-block-buttons { margin: 0; }
+.gb-store .gb-contact-cta a.wp-block-button__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 10px 20px;
+    font-weight: 750;
+}
+@media (max-width: 540px) {
+    .gb-contact-cta :is(.wp-block-buttons, .wp-block-button, a.wp-block-button__link) { width: 100%; }
+}
+@media (max-width: 680px) {
+    .gb-contact-maps-grid { grid-template-columns: minmax(0, 1fr); }
+}
 body.gb-store.wpbbshop-theme { overflow-x: clip; }
 .gb-store.wpbbshop-theme .wp-theme-quote-floating {
     left: max(20px, env(safe-area-inset-left)) !important;
@@ -109,16 +229,102 @@ body.gb-store.wpbbshop-theme { overflow-x: clip; }
     font-weight: 750;
 }
 .gb-store .gb-quote-drawer a.gb-quote-primary:hover { background: var(--gb-ink); color: #fff; }
+.gb-store .wpbbshop-page-shell:has(.wp-theme-quote-page) {
+    --gb-quote-gradient: linear-gradient(115deg, #a71c2a, #c6202e);
+    --gb-quote-tint: #fff5f5;
+}
+.gb-store .wpbbshop-page-shell:has(.wp-theme-quote-page) .wpbbshop-page-heading {
+    padding: clamp(20px, 3vw, 36px) !important;
+    border: 0 !important;
+    background: var(--gb-quote-gradient) !important;
+}
+.gb-store .wpbbshop-page-shell:has(.wp-theme-quote-page) .wpbbshop-page-heading h1 {
+    color: #fff !important;
+    font-size: clamp(1.85rem, 4vw, 2.8rem) !important;
+    font-weight: 800 !important;
+}
+.gb-store .wpbbshop-page-shell:has(.wp-theme-quote-page) .wpbbshop-page-card {
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+.gb-store .wpbbshop-page-shell .wp-theme-quote-page {
+    width: 100% !important;
+    padding: 10px 0 0 !important;
+}
+.gb-store .wp-theme-quote-page > .container { max-width: none; padding: 0; }
+.gb-store .wpbbshop-page-shell .wp-theme-quote-page__head { margin: 0 0 24px; }
+.gb-store .wpbbshop-page-shell .wp-theme-quote-page__head h1 { display: none; }
+.gb-store .wp-theme-quote-page__head p { margin: 0; color: var(--gb-grey); }
+.gb-store .wp-theme-quote-page__head .wp-theme-sector-eyebrow {
+    margin-bottom: 8px;
+    color: #a71c2a;
+    font-weight: 750;
+}
+.gb-store .wp-theme-quote-page .wp-theme-quote-layout {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) !important;
+}
+.gb-store .wp-theme-quote-page :is(.wp-theme-quote-items, .wp-theme-quote-request-form, .wp-theme-quote-empty) {
+    padding: clamp(16px, 2.5vw, 28px);
+    border-color: var(--gb-line);
+    border-radius: 12px;
+    box-shadow: 0 6px 22px rgba(34, 34, 35, .04);
+}
+.gb-store .wp-theme-quote-page :is(.wp-theme-quote-request-form, .wp-theme-quote-empty) { background: var(--gb-quote-tint); }
+.gb-store .wp-theme-quote-page .wp-theme-quote-request-form h2 {
+    color: var(--gb-ink);
+    font-size: clamp(1.2rem, 2vw, 1.6rem);
+    font-weight: 800;
+}
+.gb-store .wp-theme-quote-page label { color: var(--gb-ink); }
+.gb-store .wp-theme-quote-page :is(input:not([type="checkbox"]), textarea) {
+    border-color: #b8b0b1;
+    background-color: #fff;
+}
+.gb-store .wp-theme-quote-page textarea { resize: vertical; }
+.gb-store .wp-theme-quote-page input[type="checkbox"] {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    accent-color: #a71c2a;
+}
+.gb-store .wp-theme-quote-page :is(.wp-theme-quote-consent a, .wp-theme-quote-item__remove) {
+    color: #a71c2a;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
 .gb-store .wp-theme-quote-page :is(form, .wp-theme-quote-empty) > .button {
-    display: inline-block;
-    padding: 10px 16px;
-    border-radius: 6px;
-    background: var(--gb-red);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 10px 18px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: var(--gb-quote-gradient);
     color: #fff;
     font-weight: 750;
     text-align: center;
+    text-decoration: none;
 }
-.gb-store .wpbbshop-page-shell:has(.wp-theme-quote-page) .wp-theme-quote-page__head h1 { display: none; }
+.gb-store .wp-theme-quote-page :is(.wp-theme-quote-request-form, .wp-theme-quote-empty) > .button:hover {
+    background: #891422;
+    color: #fff;
+}
+.gb-store .wp-theme-quote-page .wp-theme-quote-items > .button {
+    border-color: #a71c2a;
+    background: #fff;
+    color: #a71c2a;
+}
+.gb-store .wp-theme-quote-page .wp-theme-quote-items > .button:hover { background: var(--gb-quote-tint); }
+.gb-store .wp-theme-quote-page :is(input, textarea, a, button):focus-visible {
+    outline: 2px solid #a71c2a;
+    outline-offset: 3px;
+}
+@media (max-width: 900px) {
+    .gb-store .wp-theme-quote-page .wp-theme-quote-layout { grid-template-columns: minmax(0, 1fr) !important; }
+}
 .gb-header {
     --gb-header-logo-size: 148px;
     --gb-header-row-height: 158px;
@@ -167,6 +373,20 @@ body.gb-store.wpbbshop-theme .gb-scroll-top:focus-visible {
 .gb-nav .wpbbshop-menu { display: flex; align-items: center; gap: 14px; margin: 0; padding: 0; list-style: none; }
 .gb-nav a, .gb-cart { color: var(--gb-ink); text-decoration: none; font-weight: 730; white-space: nowrap; }
 .gb-nav a:hover, .gb-cart:hover, .gb-language-menu > summary:hover { color: var(--gb-red); }
+.gb-nav a.gb-nav-contact {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 7px;
+    background: #a71c2a;
+    color: #fff;
+}
+.gb-nav a.gb-nav-contact:hover { background: #891422; color: #fff; }
+@media (max-width: 780px) {
+    .gb-nav a.gb-nav-contact { grid-column: 1 / -1; }
+}
 .gb-languages { display: flex; align-items: center; gap: 8px; font-size: .82rem; }
 .gb-language-menu { position: relative; }
 .gb-language-menu > summary { cursor: pointer; color: var(--gb-ink); font-weight: 750; list-style: none; white-space: nowrap; }
@@ -494,6 +714,7 @@ body.gb-store.wpbbshop-theme .gb-scroll-top:focus-visible {
 .gb-list-icon svg { display: block; width: 17px; height: 17px; }
 .gb-list-count { display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding-inline: 3px; border-radius: 50%; background: #f7e8e7; color: var(--gb-red); font-size: .65rem; font-style: normal; line-height: 1; }
 .gb-cart { display: inline-flex; align-items: center; gap: 6px; border: 0; padding: 0; background: transparent; cursor: pointer; font: inherit; }
+.gb-cart-icon, .gb-cart-icon svg { display: block; width: 20px; height: 20px; }
 .gb-cart .wpbbshop-cart-count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding-inline: 5px; border-radius: 50%; background: var(--gb-red); color: #fff; font-size: .75rem; }
 .gb-cart .wpbbshop-cart-total { font-size: .82rem; }
 .gb-category-menu { position: relative; }
@@ -1137,4 +1358,261 @@ body.gb-store.single-product.wpbbshop-theme .wpbbshop-single-products-grid .llg-
         grid-template-columns: 1fr;
     }
     .gb-header.gb-menu-open .gb-search { grid-row: 2; }
+}
+
+body.gb-store.woocommerce-account {
+    --gb-account-red: #a71c2a;
+    --gb-account-red-dark: #891422;
+    --gb-account-tint: #fff5f5;
+    --ll-green: var(--gb-account-red);
+    --ll-green-dark: var(--gb-account-red-dark);
+    --llg-woo-green: var(--gb-account-red);
+    --llg-woo-green-dark: var(--gb-account-red-dark);
+}
+body.gb-store.woocommerce-account :is(.wpbbshop-page-heading, .llg-commerce-heading) {
+    padding: clamp(18px, 3vw, 32px) !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: linear-gradient(115deg, var(--gb-account-red), #c6202e) !important;
+}
+body.gb-store.woocommerce-account :is(.wpbbshop-page-heading, .llg-commerce-heading) :is(h1, p, span) {
+    color: #fff !important;
+}
+body.gb-store.woocommerce-account :is(.wpbbshop-page-heading, .llg-commerce-heading) h1 {
+    font-size: clamp(1.8rem, 4vw, 2.6rem) !important;
+    font-weight: 800 !important;
+}
+body.gb-store.woocommerce-account .wpbbshop-page-card {
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+/* The account component owns the sidebar grid, not the outer shortcode wrapper. */
+body.gb-store.woocommerce-account .woocommerce:has(> :is(.llg-myaccount-layout, .llg-account-auth)) {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+}
+body.gb-store.woocommerce-account .llg-myaccount-layout {
+    grid-template-columns: minmax(200px, 248px) minmax(0, 1fr) !important;
+    gap: 20px !important;
+    grid-column: 1 / -1;
+    justify-self: stretch;
+}
+body.gb-store.woocommerce-account .llg-myaccount-content-card {
+    justify-self: stretch;
+    width: 100% !important;
+    max-width: none !important;
+}
+body.gb-store.woocommerce-account :is(.llg-myaccount-nav-card, .llg-myaccount-content-card, .llg-account-auth-card) {
+    border-color: var(--gb-line) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 6px 22px rgba(34, 34, 35, .05) !important;
+}
+body.gb-store.woocommerce-account :is(.llg-myaccount-content-card, .llg-account-auth-card) {
+    padding: clamp(16px, 3vw, 30px) !important;
+}
+body.gb-store.woocommerce-account .llg-account-nav-title { margin: 0 !important; color: var(--gb-ink) !important; }
+body.gb-store.woocommerce-account .woocommerce-MyAccount-navigation ul {
+    display: grid !important;
+    gap: 6px;
+}
+body.gb-store.woocommerce-account .woocommerce-MyAccount-navigation li { margin: 0 !important; }
+body.gb-store.woocommerce-account .woocommerce-MyAccount-navigation a {
+    background: #f4f2f1 !important;
+    color: var(--gb-ink) !important;
+    font-size: .87rem !important;
+}
+body.gb-store.woocommerce-account .llg-account-nav-icon {
+    flex-shrink: 0;
+    background: #fae5e7 !important;
+    color: var(--gb-account-red) !important;
+}
+body.gb-store.woocommerce-account .woocommerce-MyAccount-navigation :is(.is-active a, a:hover) {
+    background: var(--gb-account-red) !important;
+    color: #fff !important;
+}
+body.gb-store.woocommerce-account .woocommerce-MyAccount-navigation :is(.is-active a, a:hover) .llg-account-nav-icon {
+    background: rgba(255, 255, 255, .18) !important;
+    color: #fff !important;
+}
+body.gb-store.woocommerce-account :is(.llg-woo-kicker, .llg-account-kicker) { color: var(--gb-account-red) !important; }
+body.gb-store.woocommerce-account .llg-dashboard-grid a {
+    border-color: var(--gb-line) !important;
+    background: #f7f6f5 !important;
+    overflow-wrap: anywhere;
+}
+body.gb-store.woocommerce-account .llg-dashboard-grid a:hover {
+    border-color: var(--gb-account-red) !important;
+    background: var(--gb-account-tint) !important;
+}
+body.gb-store.woocommerce-account .llg-dashboard-grid b { color: var(--gb-account-red) !important; }
+body.gb-store.woocommerce-account #customer_login {
+    max-width: 1040px;
+    margin-inline: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+body.gb-store.woocommerce-account #customer_login:not(:has(.llg-register-card)) {
+    max-width: 540px;
+    grid-template-columns: minmax(0, 1fr) !important;
+}
+body.gb-store.woocommerce-account .llg-login-actions { flex-wrap: wrap; gap: 10px 14px; }
+body.gb-store.woocommerce-account .llg-login-actions p { margin: 0; }
+body.gb-store.woocommerce-account .woocommerce form label { color: var(--gb-ink) !important; }
+body.gb-store.woocommerce-account .woocommerce form :is(.input-text, select, textarea, .select2-selection) {
+    box-sizing: border-box;
+    border-color: #b9b0af !important;
+    border-radius: 8px !important;
+    min-height: 46px !important;
+}
+body.gb-store.woocommerce-account .woocommerce form fieldset {
+    min-width: 0;
+    border-color: var(--gb-line) !important;
+    background: #f7f6f5 !important;
+}
+body.gb-store.woocommerce-account .woocommerce form input[type="checkbox"] { accent-color: var(--gb-account-red); }
+body.gb-store.woocommerce-account .woocommerce-MyAccount-content form.woocommerce-EditAccountForm {
+    width: 100% !important;
+    max-width: none !important;
+}
+body.gb-store.woocommerce-account .woocommerce-EditAccountForm #account_display_name_description {
+    display: block;
+    margin-top: 6px;
+    color: var(--gb-grey);
+    font-size: .875rem;
+}
+body.gb-store.woocommerce-account .woocommerce-EditAccountForm #account_display_name_description em { font-style: normal; }
+body.gb-store.woocommerce-account .woocommerce .password-input input:is([type="password"], [type="text"]) {
+    padding-right: 52px !important;
+}
+body.gb-store.woocommerce-account .woocommerce .password-input .show-password-input {
+    right: 2px !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    height: 44px !important;
+    color: var(--gb-account-red) !important;
+}
+body.gb-store.woocommerce-account .woocommerce .password-input .show-password-input:is(:hover, :focus-visible, .display-password) {
+    border-color: #ecd0d3 !important;
+    background: var(--gb-account-tint) !important;
+}
+body.gb-store.woocommerce-account .woocommerce .password-input .show-password-input:focus-visible {
+    outline: 2px solid var(--gb-account-red) !important;
+    outline-offset: -2px;
+}
+body.gb-store.woocommerce-account .woocommerce .password-input .show-password-input::before {
+    width: 14px !important;
+    height: 14px !important;
+    border-color: currentColor !important;
+    border-radius: 70% 20% !important;
+}
+body.gb-store.woocommerce-account .woocommerce .password-input .show-password-input.display-password::after {
+    width: 19px !important;
+    height: 2px !important;
+    border-radius: 999px !important;
+    transform: translate(-50%, -50%) rotate(-45deg) !important;
+    box-shadow: 0 0 0 1px var(--gb-account-tint);
+}
+body.gb-store.woocommerce-account .woocommerce :is(form button[type="submit"], a.woocommerce-Button) {
+    min-height: 44px;
+    border-color: var(--gb-account-red) !important;
+    background: var(--gb-account-red) !important;
+    color: #fff !important;
+    font-weight: 750;
+}
+body.gb-store.woocommerce-account .woocommerce :is(form button[type="submit"], a.woocommerce-Button):hover {
+    border-color: var(--gb-account-red-dark) !important;
+    background: var(--gb-account-red-dark) !important;
+}
+body.gb-store.woocommerce-account .woocommerce :is(a, input, textarea, select, button):focus-visible {
+    outline: 2px solid var(--gb-account-red);
+    outline-offset: 3px;
+}
+body.gb-store.woocommerce-account .woocommerce-MyAccount-content :is(.woocommerce-info, .wc-block-components-notice-banner.is-info) {
+    display: grid !important;
+    grid-template-columns: 22px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px 12px;
+    margin: 0 0 14px !important;
+    padding: 14px !important;
+    border: 1px solid var(--gb-line) !important;
+    border-radius: 8px !important;
+    background: #f7f6f5 !important;
+    color: var(--gb-ink) !important;
+}
+body.gb-store.woocommerce-account .woocommerce-MyAccount-content .woocommerce-info:has(> a.button) {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+}
+body.gb-store.woocommerce-account .woocommerce-MyAccount-content .woocommerce-info::before {
+    position: static !important;
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0 !important;
+    color: var(--gb-account-red) !important;
+}
+body.gb-store.woocommerce-account .woocommerce-MyAccount-content .woocommerce-info::after { display: none !important; }
+body.gb-store.woocommerce-account .woocommerce-MyAccount-content :is(.woocommerce-info, .wc-block-components-notice-banner__content) > a.button {
+    display: inline-flex !important;
+    grid-column: 3;
+    grid-row: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 8px 14px !important;
+    border: 1px solid var(--gb-account-red) !important;
+    border-radius: 7px !important;
+    background: var(--gb-account-red) !important;
+    color: #fff !important;
+    line-height: 1.25 !important;
+    text-align: center;
+    white-space: normal !important;
+    opacity: 1 !important;
+}
+body.gb-store.woocommerce-account .woocommerce-MyAccount-content :is(.woocommerce-info, .wc-block-components-notice-banner__content) > a.button:hover {
+    background: var(--gb-account-red-dark) !important;
+}
+body.gb-store.woocommerce-account .woocommerce-MyAccount-content .wc-block-components-notice-banner.is-info > svg {
+    box-sizing: border-box;
+    align-self: center;
+    width: 22px !important;
+    min-width: 22px !important;
+    height: 22px !important;
+    min-height: 22px !important;
+    padding: 2px;
+    border-radius: 50% !important;
+    background: var(--gb-account-red) !important;
+}
+body.gb-store.woocommerce-account .woocommerce-MyAccount-content .wc-block-components-notice-banner__content:has(> a.button) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px 14px;
+}
+body.gb-store.woocommerce-account .woocommerce-MyAccount-content .wc-block-components-notice-banner__content > a.button {
+    grid-column: 2;
+}
+@media (max-width: 620px) {
+    body.gb-store.woocommerce-account .woocommerce-MyAccount-content .woocommerce-info:has(> a.button) {
+        grid-template-columns: 22px minmax(0, 1fr);
+    }
+    body.gb-store.woocommerce-account .woocommerce-MyAccount-content :is(.woocommerce-info, .wc-block-components-notice-banner__content) > a.button {
+        grid-column: 2;
+        grid-row: 2;
+        justify-self: start;
+    }
+    body.gb-store.woocommerce-account .woocommerce-MyAccount-content .wc-block-components-notice-banner__content:has(> a.button) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    body.gb-store.woocommerce-account .woocommerce-MyAccount-content .wc-block-components-notice-banner__content > a.button {
+        grid-column: 1;
+    }
+}
+@media (max-width: 780px) {
+    body.gb-store.woocommerce-account :is(.llg-myaccount-layout, #customer_login, .llg-dashboard-grid) {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
 }

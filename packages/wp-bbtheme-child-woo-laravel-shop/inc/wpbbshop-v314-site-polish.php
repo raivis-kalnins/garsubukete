@@ -72,7 +72,7 @@ function wpbbshop_v314_render_virtual_page() {
     get_header();
     echo '<main class="wpbbshop-page-shell wpbbshop-container llg-v314-virtual-page">';
     echo '<header class="wpbbshop-page-heading wpbbshop-info-heading"><span class="wpbbshop-page-kicker">Garšu buķete</span><h1>'.esc_html($data['title']).'</h1></header>';
-    echo '<article class="wpbbshop-page-card"><div class="entry-content">'.do_shortcode($data['content']).'</div></article>';
+    echo '<article class="wpbbshop-page-card"><div class="entry-content">'.do_shortcode(do_blocks($data['content'])).'</div></article>';
     echo '</main>';
     get_footer();
     exit;

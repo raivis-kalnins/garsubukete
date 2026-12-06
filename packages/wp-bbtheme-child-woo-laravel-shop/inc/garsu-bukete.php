@@ -34,8 +34,8 @@ function garsu_bukete_home_url(): string {
     return function_exists('pll_home_url') ? pll_home_url() : home_url('/');
 }
 
-function garsu_bukete_post_url(int $post_id): string {
-    $language = function_exists('pll_current_language') ? pll_current_language('slug') : '';
+function garsu_bukete_post_url(int $post_id, ?string $language = null): string {
+    $language ??= function_exists('pll_current_language') ? pll_current_language('slug') : '';
     if ($language && function_exists('pll_get_post')) {
         $translated_id = absint(pll_get_post($post_id, $language));
         if ($translated_id) {
@@ -117,6 +117,21 @@ function garsu_bukete_image(string $option, string $fallback, string $size, stri
     return '<img class="gb-content-image" src="' . esc_url(garsu_bukete_asset($fallback)) . '" alt="' . esc_attr($alt) . '" loading="lazy">';
 }
 
+add_filter('wp_nav_menu_objects', static function (array $items, object $args): array {
+    if (!in_array($args->theme_location ?? '', ['primary', 'footer'], true)) {
+        return $items;
+    }
+
+    $contact_path = untrailingslashit((string) wp_parse_url(garsu_bukete_post_url(9), PHP_URL_PATH));
+    return array_values(array_filter($items, static function ($item) use ($args, $contact_path): bool {
+        if (wp_parse_url($item->url, PHP_URL_FRAGMENT) === 'veikali') {
+            return false;
+        }
+        return $args->theme_location !== 'primary' || $contact_path === '' ||
+            untrailingslashit((string) wp_parse_url($item->url, PHP_URL_PATH)) !== $contact_path;
+    }));
+}, 20, 2);
+
 function garsu_bukete_header(): string {
     $search = garsu_bukete_text('Meklēt preces, SKU vai ID...', 'Search products, SKU or ID...', 'Поиск товаров, SKU или ID...');
     $account_url = garsu_bukete_wc_page_url('myaccount');
@@ -148,7 +163,6 @@ function garsu_bukete_header(): string {
             <nav class="gb-nav" id="gb-primary-navigation" aria-label="<?php echo esc_attr(garsu_bukete_text('Galvenā izvēlne', 'Main navigation', 'Главное меню')); ?>">
                 <?php echo function_exists('wpbbshop_nav_menu') ? wpbbshop_nav_menu('primary', [
                     garsu_bukete_text('Sortiments', 'Range', 'Ассортимент') => $home . '#sortiments',
-                    garsu_bukete_text('Veikali', 'Shops', 'Магазины') => $home . '#veikali',
                 ]) : ''; ?>
                 <?php if ($category_links) : ?>
                     <details class="gb-category-menu">
@@ -156,6 +170,7 @@ function garsu_bukete_header(): string {
                         <div class="gb-category-menu-panel"><?php echo $category_links; ?></div>
                     </details>
                 <?php endif; ?>
+                <a class="gb-nav-contact" href="<?php echo esc_url(garsu_bukete_post_url(9)); ?>"><?php echo esc_html(garsu_bukete_text('Kontakti', 'Contact', 'Контакты')); ?></a>
             </nav>
             <form class="gb-search wpbbshop-ajax-search" role="search" method="get" action="<?php echo esc_url($home); ?>" autocomplete="off">
                 <div class="wpbbshop-search-field-wrap">
@@ -199,7 +214,8 @@ function garsu_bukete_header(): string {
                 <?php endif; ?>
                 <?php if (function_exists('wc_get_cart_url')) : ?>
                     <button class="gb-cart wpbbshop-mini-cart-toggle" type="button" aria-expanded="false" aria-controls="wpbbshop-mini-cart-panel">
-                        <?php echo esc_html(garsu_bukete_text('Grozs', 'Cart', 'Корзина')); ?>
+                        <span class="gb-cart-icon" aria-hidden="true"><?php echo wpbbshop_green_icon('cart'); ?></span>
+                        <span class="screen-reader-text"><?php echo esc_html(garsu_bukete_text('Grozs', 'Cart', 'Корзина')); ?></span>
                         <span class="wpbbshop-cart-count"><?php echo (int) $cart_count; ?></span>
                         <strong class="wpbbshop-cart-total"><?php echo wp_kses_post($cart_total); ?></strong>
                     </button>
@@ -272,6 +288,7 @@ add_filter('post_type_archive_link', static function ($url, string $post_type) {
 }, 20, 2);
 
 require_once __DIR__ . '/garsu-bukete-home-blocks.php';
+require_once __DIR__ . '/garsu-bukete-contact-blocks.php';
 require_once __DIR__ . '/garsu-bukete-quotes.php';
 
 function garsu_bukete_home(): string {
@@ -335,7 +352,6 @@ function garsu_bukete_footer(): string {
                         garsu_bukete_text('Pirkšanas noteikumi', 'Purchase terms', 'Условия покупки') => garsu_bukete_post_url(19),
                         garsu_bukete_text('Kontakti', 'Contact', 'Контакты') => garsu_bukete_post_url(9),
                     ]) : ''; ?>
-                    <a href="<?php echo esc_url(garsu_bukete_home_url() . '#veikali'); ?>"><?php echo esc_html(garsu_bukete_text('Mūsu veikali', 'Our shops', 'Наши магазины')); ?></a>
                 </div>
             </div>
             <div class="gb-footer-comparison">
@@ -368,6 +384,20 @@ function garsu_bukete_business_details(): string {
             $stores[] = [$name, $address];
         }
     }
+    $locations = array_merge($stores, [
+        [garsu_bukete_text('Vairumtirdzniecība', 'Wholesale', 'Оптовая торговля'), garsu_bukete_option('wholesale_address')],
+        [garsu_bukete_text('Ražotāja adrese', 'Manufacturer location', 'Адрес производителя'), garsu_bukete_option('manufacturer_address')],
+        [garsu_bukete_text('Juridiskā adrese', 'Legal address', 'Юридический адрес'), garsu_bukete_option('legal_address')],
+    ]);
+    $maps = [];
+    foreach ($locations as [$name, $address]) {
+        $address = trim($address);
+        if ($address !== '') {
+            $maps[$address][] = $name;
+        }
+    }
+    $map_label = garsu_bukete_text('Atvērt Google Maps', 'Open in Google Maps', 'Открыть в Google Картах');
+    $map_language = garsu_bukete_text('lv', 'en', 'ru');
     ob_start(); ?>
     <section class="gb-business-details">
         <h2><?php echo esc_html(garsu_bukete_text('Garšu buķete SIA', 'Garšu buķete SIA', 'Garšu buķete SIA', 'company_name')); ?></h2>
@@ -381,6 +411,24 @@ function garsu_bukete_business_details(): string {
         <?php if (garsu_bukete_option('vat_number')) : ?><p><strong><?php echo esc_html(garsu_bukete_text('PVN Nr.', 'VAT No.', 'НДС №')); ?>:</strong> <?php echo esc_html(garsu_bukete_option('vat_number')); ?></p><?php endif; ?>
         <?php if (garsu_bukete_option('bank_details')) : ?><p><strong><?php echo esc_html(garsu_bukete_text('Bankas rekvizīti', 'Bank details', 'Банковские реквизиты')); ?>:</strong><br><?php echo nl2br(esc_html(garsu_bukete_option('bank_details'))); ?></p><?php endif; ?>
     </section>
+    <?php if ($maps) : ?>
+        <section class="gb-contact-maps">
+            <h2><?php echo esc_html(garsu_bukete_text('Atrašanās vietas', 'Locations', 'Адреса на карте')); ?></h2>
+            <div class="gb-contact-maps-grid">
+                <?php foreach ($maps as $address => $labels) :
+                    $label = implode(' / ', array_filter($labels));
+                    $query = rawurlencode($address);
+                    ?>
+                    <article class="gb-contact-map">
+                        <h3><?php echo esc_html($label ?: $address); ?></h3>
+                        <?php if ($label) : ?><p><?php echo esc_html($address); ?></p><?php endif; ?>
+                        <iframe src="<?php echo esc_url('https://maps.google.com/maps?q=' . $query . '&hl=' . $map_language . '&output=embed'); ?>" title="<?php echo esc_attr('Google Maps — ' . $address); ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+                        <a href="<?php echo esc_url('https://www.google.com/maps/search/?api=1&query=' . $query); ?>"><?php echo esc_html($map_label); ?> <span aria-hidden="true">↗</span></a>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        </section>
+    <?php endif; ?>
     <?php return ob_get_clean();
 }
 
@@ -413,6 +461,42 @@ add_filter('woocommerce_get_checkout_url', static function (): string {
 add_filter('woocommerce_get_myaccount_page_permalink', static function (): string {
     return garsu_bukete_wc_page_url('myaccount');
 }, 99);
+
+add_filter('gettext_woocommerce', static function (string $translated, string $original): string {
+    if (!did_action('wp') || !in_array($original, [
+        'Confirm email address',
+        'Confirm your email address to check for past orders and link them to your account.',
+        'Confirm your email address to check for past orders. A confirmation link was sent recently — please check your inbox.',
+        'This will be how your name will be displayed in the account section and in reviews',
+        'This will be how your name will be displayed in the account section',
+    ], true) || !is_account_page()) {
+        return $translated;
+    }
+    return match ($original) {
+        'Confirm email address' => garsu_bukete_text('Apstiprināt e-pasta adresi', $original, 'Подтвердить адрес электронной почты'),
+        'This will be how your name will be displayed in the account section and in reviews' => garsu_bukete_text(
+            'Šis vārds būs redzams jūsu kontā un atsauksmēs.',
+            $original,
+            'Это имя будет отображаться в вашем аккаунте и в отзывах.'
+        ),
+        'This will be how your name will be displayed in the account section' => garsu_bukete_text(
+            'Šis vārds būs redzams jūsu kontā.',
+            $original,
+            'Это имя будет отображаться в вашем аккаунте.'
+        ),
+        'Confirm your email address to check for past orders and link them to your account.' => garsu_bukete_text(
+            'Apstipriniet e-pasta adresi, lai atrastu iepriekšējos pasūtījumus un piesaistītu tos savam kontam.',
+            $original,
+            'Подтвердите адрес электронной почты, чтобы найти предыдущие заказы и привязать их к аккаунту.'
+        ),
+        'Confirm your email address to check for past orders. A confirmation link was sent recently — please check your inbox.' => garsu_bukete_text(
+            'Lai atrastu iepriekšējos pasūtījumus, apstipriniet e-pasta adresi. Apstiprinājuma saite nesen tika nosūtīta. Pārbaudiet iesūtni.',
+            $original,
+            'Подтвердите адрес электронной почты, чтобы найти предыдущие заказы. Ссылка для подтверждения уже отправлена. Проверьте входящие.'
+        ),
+        default => $translated,
+    };
+}, 20, 2);
 
 add_action('wp_enqueue_scripts', static function () {
     $css = '/assets/css/garsu-bukete.css';

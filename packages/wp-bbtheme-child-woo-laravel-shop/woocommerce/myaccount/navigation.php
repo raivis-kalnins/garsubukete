@@ -7,7 +7,7 @@ $icons = array(
 );
 ?>
 <nav class="woocommerce-MyAccount-navigation llg-account-nav" aria-label="<?php esc_attr_e('Account pages', 'woocommerce'); ?>">
-    <div class="llg-account-nav-title"><?php echo esc_html(function_exists('wpbbshop_v312_t') ? wpbbshop_v312_t('Mans konts','My account') : 'Mans konts'); ?></div>
+    <h2 class="llg-account-nav-title"><?php echo esc_html(garsu_bukete_text('Mans konts', 'My account', 'Мой аккаунт')); ?></h2>
     <ul>
         <?php foreach ($items as $endpoint => $label) : ?>
             <li class="<?php echo esc_attr(wc_get_account_menu_item_classes($endpoint)); ?>">

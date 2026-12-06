@@ -39,13 +39,16 @@ function wpbbshop_v313_direct_feed_route() {
 add_action('template_redirect', 'wpbbshop_v313_direct_feed_route', 0);
 
 /** Managed contact + terms pages. Do not overwrite an existing editor-created page. */
-function wpbbshop_v313_page_content($key, $lang) {
+function wpbbshop_v313_page_content($key, $lang, bool $editable = true) {
     $brand = 'Garšu buķete';
     $copy = function($lv, $en, $ru) use ($lang) {
         return array('en'=>$en, 'ru'=>$ru)[$lang] ?? $lv;
     };
     if ($key === 'contact') {
-        return '<section class="llg-info-pro"><div class="llg-info-intro"><span>Garšu buķete</span><h2>' . esc_html($copy('Sazinies ar mums', 'Contact us', 'Свяжитесь с нами')) . '</h2><p>' . esc_html($copy('Jautājumi par sortimentu vai pasūtījumu? Sazinies, izmantojot zemāk norādīto kontaktinformāciju.', 'Questions about our products or your order? Get in touch using the business details below.', 'Есть вопросы о товарах или заказе? Свяжитесь с нами, используя указанные ниже данные.')) . '</p></div>[garsu_bukete_business_details]<div class="llg-contact-managed"><h3>' . esc_html($copy('Raksti mums', 'Write to us', 'Напишите нам')) . '</h3>[wpbbshop_contact_form]</div></section>';
+        if ($editable) {
+            return garsu_bukete_contact_page_blocks($lang);
+        }
+        return '<section class="llg-info-pro"><div class="llg-info-intro"><span>Garšu buķete</span><h2>' . esc_html($copy('Sazinies ar mums', 'Contact us', 'Свяжитесь с нами')) . '</h2><p>' . esc_html($copy('Jautājumi par sortimentu vai pasūtījumu? Sazinies, izmantojot zemāk norādīto kontaktinformāciju.', 'Questions about our products or your order? Get in touch using the business details below.', 'Есть вопросы о товарах или заказе? Свяжитесь с нами, используя указанные ниже данные.')) . '</p></div><div class="llg-contact-managed"><h3>' . esc_html($copy('Raksti mums', 'Write to us', 'Напишите нам')) . '</h3>[wpbbshop_contact_form]</div>[garsu_bukete_business_details]</section>';
     }
     $cards = array(
         array(

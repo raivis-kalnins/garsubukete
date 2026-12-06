@@ -5,7 +5,7 @@ $current_user = wp_get_current_user();
 $is_en = function_exists('wpbbshop_v312_is_en') && wpbbshop_v312_is_en();
 ?>
 <div class="llg-dashboard-welcome">
-    <span class="llg-woo-kicker">WP BB HOME & GARDEN</span>
+    <span class="llg-woo-kicker">Garšu buķete</span>
     <h2><?php echo esc_html(sprintf($is_en ? 'Hello, %s!' : 'Sveiki, %s!', $current_user->display_name)); ?></h2>
     <p><?php echo esc_html($is_en ? 'From here you can review orders, update delivery addresses and manage your account details.' : 'Šeit vari apskatīt pasūtījumus, pārvaldīt piegādes adreses un atjaunināt sava konta informāciju.'); ?></p>
 </div>
