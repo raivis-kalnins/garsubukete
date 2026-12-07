@@ -503,7 +503,7 @@ final class WPBB_Blocks {
     }
 
 public function register_assets() {
-        wp_register_script('wpbb-editor', WPBB_PLUGIN_URL . 'assets/editor.js', ['wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n', 'wp-data', 'wpbb-editor-discovery'], WPBB_VERSION, true);
+        wp_register_script('wpbb-editor', WPBB_PLUGIN_URL . 'assets/editor.js', ['wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n', 'wp-data', 'wpbb-editor-discovery'], (string) filemtime(WPBB_PLUGIN_DIR . 'assets/editor.js'), true);
         wp_add_inline_script('wpbb-editor', 'window.wpbbEditor = ' . wp_json_encode([
             'ajaxUrl' => admin_url('admin-ajax.php'),
             'nonce' => wp_create_nonce('wpbb_builder_nonce'),
@@ -1184,6 +1184,9 @@ case 'spinner':
                 return [
                     'slides' => ['type' => 'array', 'default' => []],
                     'slidesJson' => ['type' => 'string', 'default' => ''],
+                    'slideSource' => ['type' => 'string', 'default' => 'manual'],
+                    'postCount' => ['type' => 'number', 'default' => 6],
+                    'postButtonText' => ['type' => 'string', 'default' => ''],
                     'slidesPerView' => ['type' => 'number', 'default' => 1],
                     'slidesTablet' => ['type' => 'number', 'default' => 1],
                     'slidesMobile' => ['type' => 'number', 'default' => 1],
@@ -1351,6 +1354,12 @@ case 'spinner':
                     'iconShape' => ['type' => 'string', 'default' => 'rounded'],
                     'iconBgColor' => ['type' => 'string', 'default' => ''],
                     'iconColor' => ['type' => 'string', 'default' => ''],
+                    'iconTextColor' => ['type' => 'string', 'default' => ''],
+                    'shareFacebook' => ['type' => 'boolean', 'default' => true],
+                    'shareX' => ['type' => 'boolean', 'default' => true],
+                    'shareLinkedIn' => ['type' => 'boolean', 'default' => true],
+                    'shareWhatsApp' => ['type' => 'boolean', 'default' => true],
+                    'shareEmail' => ['type' => 'boolean', 'default' => true],
                     'className' => ['type' => 'string', 'default' => '']
                 ];
 
@@ -1858,6 +1867,32 @@ public function render_spinner_block($attributes, $content, $block) {
         wp_enqueue_script('wpbb-swiper-init');
 
         $slides = (!empty($attributes['slides']) && is_array($attributes['slides'])) ? $attributes['slides'] : wpbb_parse_fields_json($attributes['slidesJson'] ?? '');
+        if (($attributes['slideSource'] ?? '') === 'posts') {
+            $query = new WP_Query([
+                'post_type' => 'post',
+                'post_status' => 'publish',
+                'has_password' => false,
+                'posts_per_page' => max(1, min(24, (int) ($attributes['postCount'] ?? 6))),
+                'ignore_sticky_posts' => true,
+                'no_found_rows' => true,
+                'orderby' => ['date' => 'DESC', 'ID' => 'DESC'],
+            ]);
+            if (!$query->posts) {
+                return '';
+            }
+            update_post_thumbnail_cache($query);
+            $slides = [];
+            foreach ($query->posts as $post) {
+                $slides[] = [
+                    'type' => 'card',
+                    'image' => get_the_post_thumbnail_url($post, 'large') ?: '',
+                    'title' => get_the_title($post),
+                    'text' => esc_html(get_the_excerpt($post)),
+                    'buttonText' => ($attributes['postButtonText'] ?? '') ?: __('Read more', 'wp-bbuilder'),
+                    'buttonUrl' => get_permalink($post),
+                ];
+            }
+        }
         if (!$slides) {
             $slides = [
                 ['type' => 'hero', 'eyebrow' => 'New', 'title' => 'Build a stronger homepage', 'text' => 'Use structured slides, responsive controls and accessible navigation.'],
@@ -4270,23 +4305,25 @@ public function enqueue_frontend_assets() {
         $shareTitle = rawurlencode(get_the_title());
         $wrapper = get_block_wrapper_attributes(['class' => 'wpbb-soc-share wpbb-soc-style-' . sanitize_html_class($style)]);
         $items = [
-            'facebook' => ['url' => 'https://www.facebook.com/sharer/sharer.php?u=' . $shareUrl, 'label' => 'Facebook'],
-            'x' => ['url' => 'https://twitter.com/intent/tweet?url=' . $shareUrl . '&text=' . $shareTitle, 'label' => 'X'],
-            'linkedin' => ['url' => 'https://www.linkedin.com/sharing/share-offsite/?url=' . $shareUrl, 'label' => 'LinkedIn'],
-            'whatsapp' => ['url' => 'https://wa.me/?text=' . $shareTitle . '%20' . $shareUrl, 'label' => 'WhatsApp'],
-            'email' => ['url' => 'mailto:?subject=' . $shareTitle . '&body=' . $shareUrl, 'label' => 'Email'],
+            'facebook' => ['setting' => 'shareFacebook', 'url' => 'https://www.facebook.com/sharer/sharer.php?u=' . $shareUrl, 'label' => 'Facebook'],
+            'x' => ['setting' => 'shareX', 'url' => 'https://twitter.com/intent/tweet?url=' . $shareUrl . '&text=' . $shareTitle, 'label' => 'X'],
+            'linkedin' => ['setting' => 'shareLinkedIn', 'url' => 'https://www.linkedin.com/sharing/share-offsite/?url=' . $shareUrl, 'label' => 'LinkedIn'],
+            'whatsapp' => ['setting' => 'shareWhatsApp', 'url' => 'https://wa.me/?text=' . $shareTitle . '%20' . $shareUrl, 'label' => 'WhatsApp'],
+            'email' => ['setting' => 'shareEmail', 'url' => 'mailto:?subject=' . $shareTitle . '&body=' . $shareUrl, 'label' => __('Email', 'wp-bbuilder')],
         ];
+        $bg = ($attributes['iconBgColor'] ?? '') ?: '#0f172a';
+        $fg = ($attributes['iconTextColor'] ?? '') ?: (($attributes['iconColor'] ?? '') ?: '#ffffff');
         $links = '';
         foreach ($items as $key => $data) {
-            $bg = !empty($attributes['iconBgColor']) ? (string)$attributes['iconBgColor'] : '#0f172a';
-            $fg = !empty($attributes['iconColor']) ? (string)$attributes['iconColor'] : '#ffffff';
+            if (($attributes[$data['setting']] ?? true) === false) continue;
             $icon = $this->wpbb_svg_icon($key);
             if ($style === 'buttons') {
                 $links .= '<a href="' . esc_url($data['url']) . '" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2" target="_blank" rel="noopener noreferrer"><span class="wpbb-social-icon wpbb-social-icon--inline" style="width:26px;height:26px;border-radius:' . esc_attr($shapeRadius) . ';background:' . esc_attr($bg) . ';color:' . esc_attr($fg) . ';">' . $icon . '</span>' . esc_html($data['label']) . '</a>';
             } else {
-                $links .= '<a href="' . esc_url($data['url']) . '" class="wpbb-share-link wpbb-social-icon" target="_blank" rel="noopener noreferrer" aria-label="' . esc_attr($data['label']) . '" style="width:' . esc_attr($iconSize) . ';height:' . esc_attr($iconSize) . ';border-radius:' . esc_attr($shapeRadius) . ';background:' . esc_attr($bg) . ';color:' . esc_attr($fg) . ';">' . $icon . '</a>';
+                $links .= '<a href="' . esc_url($data['url']) . '" class="wpbb-share-link wpbb-social-icon" target="_blank" rel="noopener noreferrer" aria-label="' . esc_attr($data['label']) . '" style="--wpbb-share-size:' . esc_attr($iconSize) . ';width:var(--wpbb-share-size);height:var(--wpbb-share-size);border-radius:' . esc_attr($shapeRadius) . ';background:' . esc_attr($bg) . ';color:' . esc_attr($fg) . ';">' . $icon . '</a>';
             }
         }
+        if ($links === '') return '';
         return '<div ' . $wrapper . '>' . ($title ? '<' . $titleTag . ' class="wpbb-share-title">' . $title . '</' . $titleTag . '>' : '') . '<div class="wpbb-share-links">' . $links . '</div></div>';
     }
 

@@ -19,6 +19,7 @@ add_action('after_setup_theme', function() {
     add_theme_support('wc-product-gallery-slider');
     register_nav_menus([
         'primary' => __('Primary menu', 'wpbbshop'),
+        'primary_actions' => __('Header links after Categories', 'wpbbshop'),
         'top'     => __('Top utility menu', 'wpbbshop'),
         'footer'  => __('Footer menu', 'wpbbshop'),
         'service' => __('Customer service menu', 'wpbbshop'),
@@ -249,7 +250,7 @@ function wpbbshop_default_options() {
         'comparison_feed_shop_days' => '',
         'show_kurpirkt_badge' => '1',
         'show_salidzini_badge' => '1',
-        'show_ceno_badge' => '1',
+        'show_ceno_badge' => '0',
     );
 }
 

@@ -22,6 +22,17 @@ function garsu_bukete_text(string $lv, string $en, string $ru, string $option = 
     return ['en' => $en, 'ru' => $ru, 'lv' => $lv][$language];
 }
 
+function garsu_bukete_share_block(string $title, string $class_name): string {
+    $attributes = [
+        'title' => $title,
+        'iconSize' => 'sm',
+        'iconBgColor' => '#ed3038',
+        'iconTextColor' => '#ffffff',
+        'className' => $class_name,
+    ];
+    return '<!-- wp:wpbb/soc-share ' . serialize_block_attributes($attributes) . ' /-->';
+}
+
 function garsu_bukete_two_tone_heading(string $title): string {
     $words = preg_split('/\s+/u', trim($title), 2);
     if (!$words || count($words) < 2) {
@@ -170,7 +181,11 @@ function garsu_bukete_header(): string {
                         <div class="gb-category-menu-panel"><?php echo $category_links; ?></div>
                     </details>
                 <?php endif; ?>
-                <a class="gb-nav-contact" href="<?php echo esc_url(garsu_bukete_post_url(9)); ?>"><?php echo esc_html(garsu_bukete_text('Kontakti', 'Contact', 'Контакты')); ?></a>
+                <?php if (has_nav_menu('primary_actions')) : ?>
+                    <?php wp_nav_menu(['theme_location' => 'primary_actions', 'container' => false, 'menu_class' => 'wpbbshop-menu gb-nav-actions', 'fallback_cb' => false]); ?>
+                <?php else : ?>
+                    <a class="gb-nav-contact" href="<?php echo esc_url(garsu_bukete_post_url(9)); ?>"><?php echo esc_html(garsu_bukete_text('Kontakti', 'Contact', 'Контакты')); ?></a>
+                <?php endif; ?>
             </nav>
             <form class="gb-search wpbbshop-ajax-search" role="search" method="get" action="<?php echo esc_url($home); ?>" autocomplete="off">
                 <div class="wpbbshop-search-field-wrap">
@@ -287,6 +302,7 @@ add_filter('post_type_archive_link', static function ($url, string $post_type) {
     return garsu_bukete_wc_page_url('shop');
 }, 20, 2);
 
+require_once __DIR__ . '/garsu-bukete-news.php';
 require_once __DIR__ . '/garsu-bukete-home-blocks.php';
 require_once __DIR__ . '/garsu-bukete-contact-blocks.php';
 require_once __DIR__ . '/garsu-bukete-quotes.php';
@@ -318,7 +334,6 @@ function garsu_bukete_footer(): string {
     $comparison_feeds = [
         'kurpirkt' => 'KurPirkt XML',
         'salidzini' => 'Salidzini XML',
-        'ceno' => 'Ceno XML',
     ];
     ob_start(); ?>
     <footer class="gb-footer">

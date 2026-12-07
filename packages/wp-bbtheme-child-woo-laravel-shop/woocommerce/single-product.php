@@ -42,6 +42,12 @@ while (have_posts()) : the_post();
       </div>
       <div class="llg-single-meta-row"><?php if ($cats) : ?><div><strong><?php echo esc_html($is_en?'Category':'Kategorija'); ?>:</strong> <?php echo wp_kses_post($cats); ?></div><?php endif; ?><?php if (function_exists('wpbbshop_product_quick_actions')) { echo wpbbshop_product_quick_actions($pid, false); } ?></div>
       <div class="llg-single-trust-grid"><div><span><?php echo function_exists('wpbbshop_green_icon')?wpbbshop_green_icon('truck'):''; ?></span><strong><?php echo esc_html($is_en?'Delivery options':'Piegādes iespējas'); ?></strong><small><?php echo esc_html($is_en?'Available methods are shown at checkout':'Pieejamās iespējas redzamas noformējot pasūtījumu'); ?></small></div><div><span><?php echo function_exists('wpbbshop_green_icon')?wpbbshop_green_icon('location'):''; ?></span><strong><?php echo esc_html($is_en?'Our shops':'Mūsu veikali'); ?></strong><small><a href="<?php echo esc_url(function_exists('garsu_bukete_home_url') ? garsu_bukete_home_url() . '#veikali' : home_url('/')); ?>"><?php echo esc_html($is_en?'View shop locations':'Apskatīt veikalu adreses'); ?></a></small></div><div><span><?php echo function_exists('wpbbshop_green_icon')?wpbbshop_green_icon('shield'):''; ?></span><strong><?php echo esc_html($is_en?'Secure purchase':'Drošs pirkums'); ?></strong><small><?php echo esc_html($is_en?'Warranty and clear terms':'Garantija un skaidri noteikumi'); ?></small></div></div>
+      <?php
+      echo do_blocks(garsu_bukete_share_block(
+          garsu_bukete_text('Dalīties ar preci', 'Share this product', 'Поделиться товаром'),
+          'gb-product-share'
+      ));
+      ?>
     </section>
   </article>
   <section class="llg-single-tabs"><?php woocommerce_output_product_data_tabs(); ?></section>

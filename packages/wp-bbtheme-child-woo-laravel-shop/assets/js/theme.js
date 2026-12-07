@@ -815,6 +815,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function normalizeChatIcons(){
     var q='a[href*="wa.me"] svg,a[href*="api.whatsapp.com"] svg,a[href*="whatsapp.com/send"] svg,[class*="whatsapp"] svg,[id*="whatsapp"] svg,[class*="joinchat"] svg,[id*="qlwapp"] svg,[class*="ht-ctc"] svg';
     document.querySelectorAll(q).forEach(function(svg){
+      if (svg.closest('.wpbb-soc-share')) return;
       svg.style.setProperty('width','32px','important');
       svg.style.setProperty('height','32px','important');
       svg.style.setProperty('max-width','32px','important');
@@ -864,7 +865,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var direct=['#qlwapp','.qlwapp','.joinchat','.ht-ctc','.ht-ctc-chat','#ht-ctc-chat','.wa__btn_popup','.whatsapp_chat_support','.whatsapp-widget','.whatsapp-chat','[data-id="whatsapp"]'];
       document.querySelectorAll(direct.join(',')).forEach(function(el){if(!el.classList.contains('llg-whatsapp-fab'))el.style.setProperty('display','none','important');});
       document.querySelectorAll('a[href*="wa.me"],a[href*="api.whatsapp.com"],a[href*="whatsapp.com/send"]').forEach(function(anchor){
-        if(anchor.classList.contains('llg-whatsapp-fab'))return;
+        if (anchor.classList.contains('llg-whatsapp-fab') || anchor.closest('.wpbb-soc-share')) return;
         var el=anchor;
         for(var i=0;i<6;i++){
           var parent=el.parentElement;
@@ -894,7 +895,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function clean(){
     document.querySelectorAll('.wp-theme-quote-floating').forEach(function(el){el.classList.add('llg-quote-left');});
     document.querySelectorAll('a[href*="wa.me"],a[href*="api.whatsapp.com"],a[href*="whatsapp.com/send"]').forEach(function(anchor){
-      if(anchor.classList.contains('llg-whatsapp-fab')) return;
+      if (anchor.classList.contains('llg-whatsapp-fab') || anchor.closest('.wpbb-soc-share')) return;
       var node=anchor;
       for(var i=0;i<5;i++){
         var parent=node.parentElement;
@@ -1110,3 +1111,59 @@ document.addEventListener('DOMContentLoaded', function () {
   window.addEventListener('pageshow', ll3033FixMobileSearch);
   window.addEventListener('resize', ll3033FixMobileSearch);
 }());
+
+(function () {
+  function enhanceNewsPagination() {
+    document.querySelectorAll('.gb-news-query').forEach(function (query) {
+      var grid = query.querySelector('.gb-news-grid');
+      var pagination = query.querySelector('.gb-news-pagination');
+      var next = pagination && pagination.querySelector('.wp-block-query-pagination-next');
+      if (!grid || !next || next.hasAttribute('data-wp-on--click') || pagination.querySelector('.wp-block-query-pagination-previous')) return;
+
+      pagination.classList.add('gb-news-pagination-enhanced');
+      next.addEventListener('click', async function (event) {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+
+        var url = new URL(next.href, window.location.href);
+        if (url.origin !== window.location.origin) return;
+        event.preventDefault();
+        if (next.getAttribute('aria-disabled') === 'true') return;
+
+        next.setAttribute('aria-disabled', 'true');
+        grid.setAttribute('aria-busy', 'true');
+        try {
+          var response = await fetch(url.href, { credentials: 'same-origin' });
+          if (!response.ok) throw new Error('News page could not be loaded');
+
+          var page = new DOMParser().parseFromString(await response.text(), 'text/html');
+          var nextQuery = page.querySelector('.gb-news-query');
+          var nextGrid = nextQuery && nextQuery.querySelector('.gb-news-grid');
+          if (!nextGrid || !nextGrid.children.length) throw new Error('News page is missing its posts');
+
+          var firstLink = nextGrid.querySelector('.wp-block-post-title a');
+          var nextPage = nextQuery.querySelector('.gb-news-pagination .wp-block-query-pagination-next');
+          var nextHref = nextPage && new URL(nextPage.getAttribute('href'), response.url || url.href);
+          var moveFocus = document.activeElement === next;
+          grid.append(...nextGrid.children);
+          if (nextHref && nextHref.origin === url.origin && nextHref.href !== url.href) {
+            next.href = nextHref.href;
+          } else {
+            pagination.hidden = true;
+          }
+          if (moveFocus && firstLink) firstLink.focus();
+        } catch (error) {
+          window.location.assign(url.href);
+        } finally {
+          next.removeAttribute('aria-disabled');
+          grid.removeAttribute('aria-busy');
+        }
+      });
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', enhanceNewsPagination, { once: true });
+  } else {
+    enhanceNewsPagination();
+  }
+})();

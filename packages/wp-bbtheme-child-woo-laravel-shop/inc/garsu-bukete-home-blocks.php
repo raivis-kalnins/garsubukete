@@ -30,6 +30,7 @@ function garsu_bukete_contact_cta_blocks(?string $language = null): string {
 function garsu_bukete_home_blocks(?string $language = null): string {
     $text = static fn ($lv, $en, $ru, $option = '') => garsu_bukete_text($lv, $en, $ru, $option, $language);
     $shop = garsu_bukete_wc_page_url('shop', $language);
+    $news_url = garsu_bukete_news_url($language);
     $range_title = $text('Mūsu sortiments', 'Our range', 'Наш ассортимент', 'range_title');
     $range_button = $text('Apskatīt sortimentu', 'Explore the range', 'Посмотреть ассортимент', 'hero_button');
     $hero_id = absint(garsu_bukete_option('hero_image_id'));
@@ -64,6 +65,8 @@ function garsu_bukete_home_blocks(?string $language = null): string {
                 'text' => $text('Garšvielas, tēja, rieksti un citi gardumi.', 'Spices, teas, nuts and other treats.', 'Специи, чай, орехи и другие лакомства.'),
                 'buttonText' => $range_button,
                 'buttonUrl' => '#sortiments',
+                'secondaryText' => $news_url ? $text('Jaunumi', 'News', 'Новости') : '',
+                'secondaryUrl' => $news_url,
             ],
         ],
     ];
@@ -188,7 +191,7 @@ if ($address || $phones || $email) :
 </main>
 <!-- /wp:group -->
     <?php
-    return trim(ob_get_clean()) . "\n\n" . garsu_bukete_contact_cta_blocks($language);
+    return trim(ob_get_clean()) . "\n\n" . garsu_bukete_home_news_blocks($language) . "\n\n" . garsu_bukete_contact_cta_blocks($language);
 }
 
 add_action('init', static function () {

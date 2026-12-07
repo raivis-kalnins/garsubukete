@@ -2586,14 +2586,40 @@
 
   registerBlockType('wpbb/soc-share', {
     title:'Social Share', icon:'share-alt2', category:'wpbb',
-    attributes:{ title:{type:'string',default:'Share'}, iconStyle:{type:'string',default:'icons'}, shareFacebook:{type:'boolean',default:true}, shareX:{type:'boolean',default:true}, shareLinkedIn:{type:'boolean',default:true}, shareWhatsApp:{type:'boolean',default:true}, shareEmail:{type:'boolean',default:true}, iconBgColor:{type:'string',default:''}, iconTextColor:{type:'string',default:''} },
-    edit:function(props){ return el(wp.element.Fragment,{}, el(InspectorControls,{},el(PanelBody,{title:'Social Share settings',initialOpen:true},[
-      el(TextControl,{key:'title',label:'Title',value:props.attributes.title,onChange:function(v){props.setAttributes({title:v});}}),
-      el(SelectControl,{key:'iconStyle',label:'Icon style',value:props.attributes.iconStyle,options:[{label:'Icons',value:'icons'},{label:'Normal',value:'buttons'}],onChange:function(v){props.setAttributes({iconStyle:v});}}), colorInput('Icon background',props.attributes.iconBgColor,function(v){props.setAttributes({iconBgColor:v});},'sharebg'), colorInput('Icon color',props.attributes.iconTextColor,function(v){props.setAttributes({iconTextColor:v});},'sharetxt'), el(ToggleControl,{key:'shareFacebook',label:'Facebook',checked:props.attributes.shareFacebook!==false,onChange:function(v){props.setAttributes({shareFacebook:v});}}), el(ToggleControl,{key:'shareX',label:'X',checked:props.attributes.shareX!==false,onChange:function(v){props.setAttributes({shareX:v});}}), el(ToggleControl,{key:'shareLinkedIn',label:'LinkedIn',checked:props.attributes.shareLinkedIn!==false,onChange:function(v){props.setAttributes({shareLinkedIn:v});}}), el(ToggleControl,{key:'shareWhatsApp',label:'WhatsApp',checked:props.attributes.shareWhatsApp!==false,onChange:function(v){props.setAttributes({shareWhatsApp:v});}}), el(ToggleControl,{key:'shareEmail',label:'Email',checked:props.attributes.shareEmail!==false,onChange:function(v){props.setAttributes({shareEmail:v});}})
-    ])), el('div',useBlockProps({className:'wpbb-soc-share'}),label('SOC SHARE'),
-      props.attributes.title + ' ',
-      props.attributes.iconStyle === 'icons' ? el('span',{className:'wpbb-social-preview-icons'},[wpbbPreviewSocialIcon('facebook'),wpbbPreviewSocialIcon('x'),wpbbPreviewSocialIcon('linkedin'),wpbbPreviewSocialIcon('whatsapp'),wpbbPreviewSocialIcon('email')]) : 'Facebook X LinkedIn WhatsApp Email'
-    )); },
+    attributes:{ title:{type:'string',default:'Share'}, iconStyle:{type:'string',default:'icons'}, shareFacebook:{type:'boolean',default:true}, shareX:{type:'boolean',default:true}, shareLinkedIn:{type:'boolean',default:true}, shareWhatsApp:{type:'boolean',default:true}, shareEmail:{type:'boolean',default:true}, iconBgColor:{type:'string',default:''}, iconTextColor:{type:'string',default:''}, iconColor:{type:'string',default:''} },
+    edit:function(props) {
+      var attrs = props.attributes;
+      var platforms = [
+        ['facebook', 'shareFacebook', 'Facebook'],
+        ['x', 'shareX', 'X'],
+        ['linkedin', 'shareLinkedIn', 'LinkedIn'],
+        ['whatsapp', 'shareWhatsApp', 'WhatsApp'],
+        ['email', 'shareEmail', 'Email']
+      ];
+      var enabled = platforms.filter(function(platform) { return attrs[platform[1]] !== false; });
+      var iconColor = attrs.iconTextColor || attrs.iconColor;
+      var blockProps = useBlockProps({className:'wpbb-soc-share', style:{
+        '--wpbb-preview-icon-bg': attrs.iconBgColor || '#0f172a',
+        '--wpbb-preview-icon-color': iconColor || '#ffffff'
+      }});
+
+      return el(wp.element.Fragment,{},
+        el(InspectorControls,{},el(PanelBody,{title:'Social Share settings',initialOpen:true},[
+          el(TextControl,{key:'title',label:'Title',value:attrs.title,onChange:function(v){props.setAttributes({title:v});}}),
+          el(SelectControl,{key:'iconStyle',label:'Icon style',value:attrs.iconStyle,options:[{label:'Icons',value:'icons'},{label:'Normal',value:'buttons'}],onChange:function(v){props.setAttributes({iconStyle:v});}}),
+          colorInput('Icon background',attrs.iconBgColor,function(v){props.setAttributes({iconBgColor:v});},'sharebg'),
+          colorInput('Icon color',iconColor,function(v){props.setAttributes({iconTextColor:v, iconColor:''});},'sharetxt')
+        ].concat(platforms.map(function(platform) {
+          var setting = platform[1];
+          return el(ToggleControl,{key:setting,label:platform[2],checked:attrs[setting]!==false,onChange:function(v){props.setAttributes({[setting]:v});}});
+        })))),
+        el('div',blockProps,label('SOC SHARE'),attrs.title + ' ',
+          attrs.iconStyle === 'icons' ? el('span',{className:'wpbb-social-preview-icons'},enabled.map(function(platform) {
+            return wp.element.cloneElement(wpbbPreviewSocialIcon(platform[0]),{key:platform[0]});
+          })) : enabled.map(function(platform) { return platform[2]; }).join(' ')
+        )
+      );
+    },
     save:function(){ return null; }
   });
 
@@ -2848,7 +2874,7 @@
 
   registerBlockType('wpbb/swiper', {
     title:'Swiper', icon:'images-alt2', category:'wpbb',
-    attributes:{ slides:{type:'array',default:[]}, slidesJson:{type:'string',default:''}, slidesPerView:{type:'number',default:1}, slidesTablet:{type:'number',default:1}, slidesMobile:{type:'number',default:1}, spaceBetween:{type:'number',default:20}, speed:{type:'number',default:600}, loop:{type:'boolean',default:false}, rewind:{type:'boolean',default:true}, autoplay:{type:'boolean',default:false}, autoplayDelay:{type:'number',default:4500}, pauseOnHover:{type:'boolean',default:true}, centeredSlides:{type:'boolean',default:false}, effect:{type:'string',default:'slide'}, demoStyle:{type:'string',default:'cards'}, showPagination:{type:'boolean',default:true}, showNavigation:{type:'boolean',default:true}, className:{type:'string',default:''} },
+    attributes:{ slides:{type:'array',default:[]}, slidesJson:{type:'string',default:''}, slideSource:{type:'string',default:'manual'}, postCount:{type:'number',default:6}, postButtonText:{type:'string',default:''}, slidesPerView:{type:'number',default:1}, slidesTablet:{type:'number',default:1}, slidesMobile:{type:'number',default:1}, spaceBetween:{type:'number',default:20}, speed:{type:'number',default:600}, loop:{type:'boolean',default:false}, rewind:{type:'boolean',default:true}, autoplay:{type:'boolean',default:false}, autoplayDelay:{type:'number',default:4500}, pauseOnHover:{type:'boolean',default:true}, centeredSlides:{type:'boolean',default:false}, effect:{type:'string',default:'slide'}, demoStyle:{type:'string',default:'cards'}, showPagination:{type:'boolean',default:true}, showNavigation:{type:'boolean',default:true}, className:{type:'string',default:''} },
     edit:function(props){
       var slides=Array.isArray(props.attributes.slides)&&props.attributes.slides.length?props.attributes.slides:[]; if(!slides.length){try{slides=JSON.parse(props.attributes.slidesJson||'[]')}catch(e){slides=[]}}
       if(!slides.length) slides=[{type:'hero',eyebrow:'New',title:'Beautiful responsive slider',text:'Add imagery, copy and calls to action.',image:'',buttonText:'Explore',buttonUrl:'#'},{type:'card',title:'Reusable slide',text:'Use for products, people, stories or services.',image:''}];
@@ -2856,8 +2882,12 @@
       function updateSlide(i,k,v){ var next=slides.slice(); next[i]=Object.assign({},next[i],(function(){var o={};o[k]=v;return o;})()); saveSlides(next); }
       function addSlide(){ var next=slides.slice(); next.push({type:'card',eyebrow:'',title:'New slide',text:'',image:'',buttonText:'',buttonUrl:''}); saveSlides(next); }
       function removeSlide(i){ var next=slides.slice(); next.splice(i,1); saveSlides(next); }
+      var fromPosts = props.attributes.slideSource === 'posts';
       return el(wp.element.Fragment,{},
         el(InspectorControls,{},el(PanelBody,{title:'Swiper settings',initialOpen:true},[
+          el(SelectControl,{key:'source',label:'Slide source',value:fromPosts?'posts':'manual',options:[{label:'Manual slides',value:'manual'},{label:'Latest posts',value:'posts'}],onChange:function(v){props.setAttributes({slideSource:v});}}),
+          fromPosts ? el(RangeControl,{key:'post-count',label:'Number of posts',value:props.attributes.postCount||6,min:1,max:24,onChange:function(v){props.setAttributes({postCount:v||6});}}) : null,
+          fromPosts ? el(TextControl,{key:'post-link',label:'Post button text',value:props.attributes.postButtonText||'',onChange:function(v){props.setAttributes({postButtonText:v});}}) : null,
           el(RangeControl,{key:'spv',label:'Desktop slides',value:props.attributes.slidesPerView||1,min:1,max:6,onChange:function(v){props.setAttributes({slidesPerView:v||1});}}),
           el(RangeControl,{key:'tablet',label:'Tablet slides',value:props.attributes.slidesTablet||1,min:1,max:4,onChange:function(v){props.setAttributes({slidesTablet:v||1});}}),
           el(RangeControl,{key:'mobile',label:'Mobile slides',value:props.attributes.slidesMobile||1,min:1,max:2,onChange:function(v){props.setAttributes({slidesMobile:v||1});}}),
@@ -2873,7 +2903,7 @@
           el(ToggleControl,{key:'pag',label:'Pagination',checked:props.attributes.showPagination!==false,onChange:function(v){props.setAttributes({showPagination:v});}}),
           el(ToggleControl,{key:'nav',label:'Navigation',checked:props.attributes.showNavigation!==false,onChange:function(v){props.setAttributes({showNavigation:v});}}),
           el(SelectControl,{key:'style',label:'Style hook',value:props.attributes.demoStyle||'cards',options:[{label:'Cards',value:'cards'},{label:'Hero',value:'hero'},{label:'Gallery',value:'gallery'},{label:'Logos / partners',value:'logos'},{label:'Editorial',value:'editorial'},{label:'Minimal',value:'minimal'}],onChange:function(v){props.setAttributes({demoStyle:v});}})
-        ].concat(slides.map(function(slide,index){
+        ].concat(fromPosts ? [] : slides.map(function(slide,index){
           return el('div',{key:'slide'+index,className:'wpbb-mini-card'},[
             el(SelectControl,{key:'type',label:'Type',value:slide.type||'card',options:[{label:'Hero',value:'hero'},{label:'Packaging',value:'packaging'},{label:'Card',value:'card'},{label:'Text',value:'text'},{label:'Video',value:'video'}],onChange:function(v){updateSlide(index,'type',v);}}),
             el(TextControl,{key:'eyebrow',label:'Eyebrow',value:slide.eyebrow||'',onChange:function(v){updateSlide(index,'eyebrow',v);}}),
@@ -2885,10 +2915,13 @@
             slide.type==='video' ? el(TextControl,{key:'video',label:'Video URL',value:slide.video||'',onChange:function(v){updateSlide(index,'video',v);}}) : null,
             el(TextControl,{key:'buttonText',label:'Button text',value:slide.buttonText||'',onChange:function(v){updateSlide(index,'buttonText',v);}}),
             el(TextControl,{key:'buttonUrl',label:'Button URL',value:slide.buttonUrl||'',onChange:function(v){updateSlide(index,'buttonUrl',v);}}),
+            el(TextControl,{key:'secondaryText',label:'Secondary button text',value:slide.secondaryText||'',onChange:function(v){updateSlide(index,'secondaryText',v);}}),
+            el(TextControl,{key:'secondaryUrl',label:'Secondary button URL',value:slide.secondaryUrl||'',onChange:function(v){updateSlide(index,'secondaryUrl',v);}}),
             el(Button,{key:'rm',variant:'secondary',isDestructive:true,onClick:function(){removeSlide(index);}},'Remove slide')
           ]);
-        })).concat([el(Button,{key:'add',variant:'primary',onClick:addSlide},'Add slide')]))),
+        })).concat(fromPosts ? [] : [el(Button,{key:'add',variant:'primary',onClick:addSlide},'Add slide')]))),
         el('div',useBlockProps({className:'wpbb-swiper-editor'}),label('SWIPER'),
+          fromPosts ? el('p', {}, 'This slider uses the latest posts in the site language. Edit post titles, excerpts and featured images under Posts.') :
           el('div',{className:'wpbb-swiper-editor-track'},slides.map(function(slide,idx){
             return el('div',{key:idx,className:'wpbb-swiper-editor-slide'},[
               slide.image ? el('img',{key:'i',src:slide.image,alt:'',style:{width:'100%',height:'100px',objectFit:'cover',borderRadius:'6px',marginBottom:'8px'}}) : null,
