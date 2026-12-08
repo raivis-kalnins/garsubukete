@@ -68,10 +68,6 @@ function garsu_bukete_validate_hcaptcha(WP_Error $errors): WP_Error {
 }
 add_filter('woocommerce_process_registration_errors', 'garsu_bukete_validate_hcaptcha', 100);
 add_filter('wp_theme_woo_quote_submission_errors', 'garsu_bukete_validate_hcaptcha', 100);
-add_action('woocommerce_after_checkout_validation', static function (array $data, WP_Error $errors): void {
-    garsu_bukete_validate_hcaptcha($errors);
-}, 100, 2);
-
 add_action('lostpassword_post', static function (WP_Error $errors): void {
     if (isset($_POST['wc_reset_password'], $_POST['user_login'])) {
         garsu_bukete_validate_hcaptcha($errors);
@@ -131,7 +127,7 @@ function garsu_bukete_render_hcaptcha(): void {
     <?php
 }
 foreach (['woocommerce_register_form', 'woocommerce_lostpassword_form',
-    'woocommerce_resetpassword_form', 'woocommerce_checkout_before_order_review', 'wp_theme_woo_quote_before_submit_button'] as $hook) {
+    'woocommerce_resetpassword_form', 'wp_theme_woo_quote_before_submit_button'] as $hook) {
     add_action($hook, 'garsu_bukete_render_hcaptcha', 30);
 }
 

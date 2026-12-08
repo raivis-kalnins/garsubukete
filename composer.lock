@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "aa4e5b510c90ac0bf0ee74c902f78eee",
+    "content-hash": "292294b77fb38d43747f4f426e65b5a4",
     "packages": [
         {
             "name": "brick/math",
@@ -284,7 +284,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2024-06-24T20:46:46+00:00"
+            "time": "2024-06-24T20:46:46+00:00",
+            "published-time": "2024-06-24T21:01:36+00:00"
         },
         {
             "name": "doctrine/inflector",
@@ -6853,140 +6854,6 @@
             "time": "2026-09-03T16:02:27+00:00"
         },
         {
-            "name": "wp/wp-payment-hub",
-            "version": "2.3.0",
-            "dist": {
-                "type": "path",
-                "url": "packages/tfa-payment-hub",
-                "reference": "9dd5e34d4e2fa969d99a0b23fd80d37c0321331f"
-            },
-            "require": {
-                "php": ">=7.4",
-                "wp-plugin/woocommerce": "^11.1"
-            },
-            "type": "wordpress-plugin",
-            "license": [
-                "GPL-2.0-or-later"
-            ],
-            "description": "WP Payment Hub for WooCommerce.",
-            "transport-options": {
-                "symlink": false,
-                "relative": true
-            }
-        },
-        {
-            "name": "wp/wp-bb-platform",
-            "version": "0.1.0",
-            "dist": {
-                "type": "path",
-                "url": "packages/wp-bb-platform",
-                "reference": "ea74a75dbfe0e158e7dafcf9f112eb0999116cb2"
-            },
-            "require": {
-                "php": ">=8.3"
-            },
-            "type": "wordpress-muplugin",
-            "license": [
-                "proprietary"
-            ],
-            "description": "Operations, health, Acorn bootstrap and WP-CLI integration for WP BB Platform.",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "wp/wp-bbtheme",
-            "version": "3.8.10.24",
-            "dist": {
-                "type": "path",
-                "url": "packages/wp-bbtheme",
-                "reference": "9bd3624190246a9474d3ade0e8518577cee38b2a"
-            },
-            "require": {
-                "php": ">=8.3"
-            },
-            "type": "wordpress-theme",
-            "autoload": {
-                "psr-4": {
-                    "WP\\WPTheme\\": "inc/"
-                }
-            },
-            "license": [
-                "proprietary"
-            ],
-            "description": "WP BBTheme parent theme with optional Acorn/Blade view support.",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "wp/wp-bbtheme-child-woo-laravel-shop",
-            "version": "3.1.3",
-            "dist": {
-                "type": "path",
-                "url": "packages/wp-bbtheme-child-woo-laravel-shop",
-                "reference": "d97280fc52e90f034e04dfe8aa6c220d0eecbff0"
-            },
-            "require": {
-                "php": ">=8.0",
-                "wp/wp-bbtheme": "*",
-                "wp-plugin/woocommerce": "^11.1"
-            },
-            "type": "wordpress-theme",
-            "license": [
-                "GPL-2.0-or-later"
-            ],
-            "description": "Home and Garden WooCommerce child theme for WP BB Platform.",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "wp/wp-bbuilder",
-            "version": "5.6.9",
-            "dist": {
-                "type": "path",
-                "url": "packages/wp-bbuilder",
-                "reference": "4902c0a3dce7663153aa7d28e55e2b749c558f08"
-            },
-            "require": {
-                "php": ">=8.3"
-            },
-            "type": "wordpress-plugin",
-            "license": [
-                "proprietary"
-            ],
-            "description": "Gutenberg, Bootstrap and ACF block builder for WP BB Platform.",
-            "transport-options": {
-                "symlink": false,
-                "relative": true
-            }
-        },
-        {
-            "name": "wp/wp-theme-woo-support",
-            "version": "3.8.6",
-            "dist": {
-                "type": "path",
-                "url": "packages/wp-theme-woo-support",
-                "reference": "0f783bbd86463650a7060229d804c3e1367ab154"
-            },
-            "require": {
-                "php": ">=8.3"
-            },
-            "type": "wordpress-plugin",
-            "license": [
-                "proprietary"
-            ],
-            "description": "Reusable WooCommerce functionality for the WP BBTheme suite.",
-            "transport-options": {
-                "symlink": false,
-                "relative": true
-            }
-        },
-        {
             "name": "vlucas/phpdotenv",
             "version": "v5.7.0",
             "source": {
@@ -7302,6 +7169,158 @@
             },
             "time": "2026-11-19T20:01:56+00:00",
             "published-time": "2026-11-19T20:01:56+00:00"
+        },
+        {
+            "name": "wp/wp-bb-platform",
+            "version": "0.2.0",
+            "dist": {
+                "type": "path",
+                "url": "packages/wp-bb-platform",
+                "reference": "70ebfc3333ef2bd8efac9becb66b86ba18f68914"
+            },
+            "require": {
+                "php": ">=8.3"
+            },
+            "type": "wordpress-muplugin",
+            "license": [
+                "proprietary"
+            ],
+            "description": "Operations, health, cPanel bootstrap, dashboard analytics, Blade/Laravel admin tooling, Acorn bootstrap and WP-CLI integration for WP BB Platform.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "wp/wp-bbtheme",
+            "version": "3.8.10.24",
+            "dist": {
+                "type": "path",
+                "url": "packages/wp-bbtheme",
+                "reference": "1c9a0c1e3c76435132f2bc4ead73fa1168cf90cc"
+            },
+            "require": {
+                "php": ">=8.3"
+            },
+            "type": "wordpress-theme",
+            "autoload": {
+                "psr-4": {
+                    "WP\\WPTheme\\": "inc/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "WP BBTheme parent theme with optional Acorn/Blade view support.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "wp/wp-bbtheme-child-woo-laravel-shop",
+            "version": "3.1.3",
+            "dist": {
+                "type": "path",
+                "url": "packages/wp-bbtheme-child-woo-laravel-shop",
+                "reference": "4bd1155cd1bedce827d4801aac8cf24563e3d9db"
+            },
+            "require": {
+                "php": ">=8.0",
+                "wp-plugin/woocommerce": "^11.1",
+                "wp/wp-bbtheme": "*"
+            },
+            "type": "wordpress-theme",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "description": "Home and Garden WooCommerce child theme for WP BB Platform.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "wp/wp-bbuilder",
+            "version": "5.6.9",
+            "dist": {
+                "type": "path",
+                "url": "packages/wp-bbuilder",
+                "reference": "4902c0a3dce7663153aa7d28e55e2b749c558f08"
+            },
+            "require": {
+                "php": ">=8.3"
+            },
+            "type": "wordpress-plugin",
+            "license": [
+                "proprietary"
+            ],
+            "description": "Gutenberg, Bootstrap and ACF block builder for WP BB Platform.",
+            "transport-options": {
+                "symlink": false,
+                "relative": true
+            }
+        },
+        {
+            "name": "wp/wp-payment-hub",
+            "version": "2.3.0",
+            "dist": {
+                "type": "path",
+                "url": "packages/tfa-payment-hub",
+                "reference": "9dd5e34d4e2fa969d99a0b23fd80d37c0321331f"
+            },
+            "require": {
+                "php": ">=7.4",
+                "wp-plugin/woocommerce": "^11.1"
+            },
+            "type": "wordpress-plugin",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "description": "WP Payment Hub for WooCommerce.",
+            "transport-options": {
+                "symlink": false,
+                "relative": true
+            }
+        },
+        {
+            "name": "wp/wp-theme-woo-support",
+            "version": "3.8.6",
+            "dist": {
+                "type": "path",
+                "url": "packages/wp-theme-woo-support",
+                "reference": "0f783bbd86463650a7060229d804c3e1367ab154"
+            },
+            "require": {
+                "php": ">=8.3"
+            },
+            "type": "wordpress-plugin",
+            "license": [
+                "proprietary"
+            ],
+            "description": "Reusable WooCommerce functionality for the WP BBTheme suite.",
+            "transport-options": {
+                "symlink": false,
+                "relative": true
+            }
+        },
+        {
+            "name": "wpackagist-plugin/wordpress-seo",
+            "version": "29.0",
+            "source": {
+                "type": "svn",
+                "url": "https://plugins.svn.wordpress.org/wordpress-seo/",
+                "reference": "tags/29.0"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://downloads.wordpress.org/plugin/wordpress-seo.29.0.zip"
+            },
+            "require": {
+                "composer/installers": "^1.0 || ^2.0"
+            },
+            "type": "wordpress-plugin",
+            "homepage": "https://wordpress.org/plugins/wordpress-seo/"
         }
     ],
     "packages-dev": [],
@@ -7314,5 +7333,5 @@
         "php": ">=8.3"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

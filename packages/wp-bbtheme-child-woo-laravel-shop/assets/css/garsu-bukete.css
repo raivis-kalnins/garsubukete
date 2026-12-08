@@ -1240,9 +1240,9 @@ body.gb-store :is(.wpbbshop-archive-hero,.wpbbshop-search-hero,.llg-commerce-hea
 body.gb-store :is(.llg-v313-btn,.wpbbshop-filter-chip.is-active) { background: var(--gb-grey) !important; color: white !important; }
 @media (max-width: 950px) {
     .gb-header { --gb-header-logo-size: 106px; --gb-header-row-height: 118px; }
-    .gb-header-row { grid-template-columns: auto 1fr auto; gap: 12px 22px; padding-block: 10px 12px; }
+    .gb-header-row { grid-template-columns: auto max-content minmax(0, 1fr); gap: 12px; padding-block: 10px 12px; }
     .gb-store .gb-logo-image { width: 156px; height: 156px; }
-    .gb-menu-toggle { display: inline-flex; grid-column: 2; grid-row: 1; justify-self: center; align-items: center; gap: 8px; min-height: 42px; padding: 8px 12px; border: 1px solid var(--gb-grey); border-radius: 3px; background: #fff; color: var(--gb-ink); font: inherit; font-weight: 750; cursor: pointer; }
+    .gb-menu-toggle { display: inline-flex; grid-column: 2; grid-row: 1; justify-self: start; align-items: center; gap: 8px; min-height: 42px; padding: 8px 12px; border: 1px solid var(--gb-grey); border-radius: 3px; background: #fff; color: var(--gb-ink); font: inherit; font-weight: 750; cursor: pointer; }
     .gb-menu-toggle-icon { color: var(--gb-grey); font-size: 1.25rem; line-height: 1; }
     .gb-nav { display: none; grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
     .gb-header.gb-menu-open .gb-nav { display: flex; }
@@ -1254,9 +1254,9 @@ body.gb-store :is(.llg-v313-btn,.wpbbshop-filter-chip.is-active) { background: v
 }
 @media (min-width: 951px) and (max-width: 1100px) {
     .gb-header { --gb-header-logo-size: 106px; --gb-header-row-height: 118px; }
-    .gb-header-row { grid-template-columns: auto 1fr auto; gap: 12px 22px; padding-block: 10px 12px; }
+    .gb-header-row { grid-template-columns: auto max-content minmax(0, 1fr); gap: 12px; padding-block: 10px 12px; }
     .gb-store .gb-logo-image { width: 156px; height: 156px; }
-    .gb-menu-toggle { display: inline-flex; grid-column: 2; grid-row: 1; justify-self: center; align-items: center; gap: 8px; min-height: 42px; padding: 8px 12px; border: 1px solid var(--gb-grey); border-radius: 3px; background: #fff; color: var(--gb-ink); font: inherit; font-weight: 750; cursor: pointer; }
+    .gb-menu-toggle { display: inline-flex; grid-column: 2; grid-row: 1; justify-self: start; align-items: center; gap: 8px; min-height: 42px; padding: 8px 12px; border: 1px solid var(--gb-grey); border-radius: 3px; background: #fff; color: var(--gb-ink); font: inherit; font-weight: 750; cursor: pointer; }
     .gb-menu-toggle-icon { color: var(--gb-grey); font-size: 1.25rem; line-height: 1; }
     .gb-nav { display: none; grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
     .gb-header.gb-menu-open .gb-nav { display: flex; }
@@ -1266,12 +1266,13 @@ body.gb-store :is(.llg-v313-btn,.wpbbshop-filter-chip.is-active) { background: v
 @media (max-width: 780px) {
     .gb-store .gb-wrap { width: calc(100% - 32px); }
     .gb-store .gb-logo-image { width: 124px; height: 124px; }
-    .gb-header-row { grid-template-columns: auto 1fr; gap: 5px 12px; }
-    .gb-header-tools { grid-column: 2; grid-row: 1; justify-self: end; max-width: calc(100vw - 155px); flex-wrap: wrap; gap: 8px; }
-    .gb-menu-toggle { grid-column: 1; grid-row: 2; justify-self: start; }
+    .gb-header-row { grid-template-columns: auto max-content minmax(0, 1fr); gap: 8px 10px; }
+    .gb-header-tools { grid-column: 3; grid-row: 1; justify-self: end; max-width: calc(100vw - 155px); flex-wrap: wrap; gap: 8px; }
+    .gb-menu-toggle { grid-column: 2; grid-row: 1; justify-self: start; }
     .gb-nav { grid-row: 3; grid-column: 1 / -1; min-width: 0; width: 100%; flex-wrap: wrap; justify-content: start; gap: 8px 12px; padding-bottom: 6px; }
     .gb-nav .wpbbshop-menu { flex-wrap: wrap; gap: 8px 12px; }
-    .gb-header.gb-menu-open .gb-search { grid-row: 4; }
+    .gb-search { grid-column: 1 / -1; grid-row: 2; }
+    .gb-header.gb-menu-open .gb-search { grid-row: 2; }
     .gb-hero { grid-template-columns: minmax(0, 1fr); }
     .gb-hero-media { width: min(100%, 520px); margin-inline: auto; }
     .gb-feature { grid-template-columns: 1fr; padding-bottom: 46px; }
@@ -1797,7 +1798,7 @@ body.gb-store.single-product.wpbbshop-theme .wpbbshop-single-products-grid .llg-
 
 @media (max-width: 780px) {
     .gb-store .gb-header-row {
-        grid-template-columns: 86px minmax(0, 1fr);
+        grid-template-columns: var(--gb-header-logo-size) max-content minmax(0, 1fr);
         gap: 8px 10px;
         min-height: 0;
         padding-block: 8px 12px;
@@ -1805,7 +1806,7 @@ body.gb-store.single-product.wpbbshop-theme .wpbbshop-single-products-grid .llg-
     .gb-header { --gb-header-logo-size: 86px; }
     .gb-header.gb-header-compact { --gb-header-logo-size: 64px; }
     .gb-header .gb-header-tools {
-        grid-column: 2;
+        grid-column: 3;
         grid-row: 1;
         justify-self: end;
         width: max-content;
@@ -1818,10 +1819,10 @@ body.gb-store.single-product.wpbbshop-theme .wpbbshop-single-products-grid .llg-
     .gb-header .gb-list-action { gap: 3px; }
     .gb-header .gb-cart .wpbbshop-cart-total { display: none; }
     .gb-header .gb-menu-toggle {
-        grid-column: 1;
-        grid-row: 2;
-        justify-self: stretch;
-        align-self: stretch;
+        grid-column: 2;
+        grid-row: 1;
+        justify-self: start;
+        align-self: center;
         justify-content: center;
         min-width: 0;
         padding: 8px;
@@ -1832,7 +1833,7 @@ body.gb-store.single-product.wpbbshop-theme .wpbbshop-single-products-grid .llg-
     }
     .gb-header .gb-menu-toggle-icon { color: var(--gb-red); }
     .gb-header .gb-search {
-        grid-column: 2;
+        grid-column: 1 / -1;
         grid-row: 2;
         width: 100%;
     }
@@ -2223,7 +2224,7 @@ body.gb-store.woocommerce-account .woocommerce-MyAccount-content .wc-block-compo
 .gb-news-card p { margin: 0; color: var(--gb-grey); line-height: 1.55; }
 .gb-home-news .wpbb-swiper-slide__actions,
 .gb-news-card .gb-news-read { margin-top: auto; padding-top: 6px; }
-.gb-home-news .wpbb-swiper-slide__actions a { display: inline-block; padding: 9px 14px; font-weight: 750; }
+.gb-home-news .wpbb-swiper-slide__actions a { display: inline-flex; align-items: center; gap: .55em; padding: 9px 16px; font-weight: 750; }
 .gb-home-news .swiper-pagination { bottom: 5px; }
 .gb-home-news :is(.swiper-button-prev, .swiper-button-next) {
     top: calc((100% - var(--gb-news-pagination-space)) / 2);
@@ -2318,4 +2319,11 @@ body.gb-store.woocommerce-account .woocommerce-MyAccount-content .wc-block-compo
 }
 @media (max-width: 620px) {
     .gb-store .gb-news-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 1100px) {
+    .gb-store .gb-header-row { grid-template-columns: max-content minmax(0, 1fr); }
+    .gb-store .gb-header .gb-menu-toggle { grid-column: 1; grid-row: 2; justify-self: start; }
+    .gb-store .gb-header .gb-search { grid-column: 2; grid-row: 2; width: auto; min-width: 0; }
+    .gb-store .gb-header .gb-header-tools { grid-column: 2; grid-row: 1; justify-self: end; }
+    .gb-store .gb-header .gb-nav { grid-column: 1 / -1; grid-row: 3; }
 }

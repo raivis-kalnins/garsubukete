@@ -598,6 +598,9 @@ add_filter('body_class', static function (array $classes): array {
     return $classes;
 });
 add_filter('pre_get_document_title', static function (string $title): string {
+    if (defined('WPSEO_VERSION') || defined('RANK_MATH_VERSION') || defined('AIOSEO_VERSION')) {
+        return $title;
+    }
     return is_front_page() ? get_bloginfo('name') : $title;
 }, 100);
 

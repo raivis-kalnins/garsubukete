@@ -18,6 +18,9 @@ auth.json
 /web/app/plugins/acf-options-for-polylang/
 /web/app/plugins/wp-payment-hub/
 /web/app/plugins/wp-theme-woo-support/
+/web/app/plugins/*/
+!/web/app/plugins/wp-bbuilder/
+!/web/app/plugins/wp-bbuilder/**
 /web/app/mu-plugins/*
 !/web/app/mu-plugins/composer-core.php
 /web/app/themes/twentytwentyfive/

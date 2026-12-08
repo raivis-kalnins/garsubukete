@@ -32,7 +32,7 @@ function garsu_bukete_install_controls(): void {
         <form method="dialog" class="gb-install-close">
             <button type="submit" autofocus aria-label="<?php echo esc_attr(garsu_bukete_text('Aizvērt', 'Close', 'Закрыть')); ?>">&times;</button>
         </form>
-        <img src="<?php echo esc_url(wp_theme_pwa_icon_url(192)); ?>" width="52" height="52" alt="" loading="lazy">
+        <img src="<?php echo esc_url(wp_theme_pwa_icon_url(192)); ?>" width="52" height="52" alt="Garšu buķete" title="Garšu buķete" loading="lazy">
         <h2 id="gb-install-dialog-title"><?php echo esc_html(garsu_bukete_text('Pievienojiet Garšu buķeti sākuma ekrānam', 'Add Garšu buķete to your home screen', 'Добавьте Garšu buķete на главный экран')); ?></h2>
         <ol data-gb-install-steps="android" hidden>
             <li><?php echo esc_html(garsu_bukete_text('Atveriet šo vietni Chrome pārlūkā Android ierīcē.', 'Open this site in Chrome on your Android device.', 'Откройте сайт в Chrome на устройстве Android.')); ?></li>

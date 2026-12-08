@@ -89,6 +89,16 @@ function wpbbshop_yoast_active_235() {
     return defined('WPSEO_VERSION') || class_exists('WPSEO_Options') || class_exists('Yoast\\WP\\SEO\\Main');
 }
 
+add_filter('wpseo_frontend_presenters', static function (array $presenters): array {
+    if (!current_theme_supports('title-tag')) {
+        return $presenters;
+    }
+
+    return array_values(array_filter($presenters, static function ($presenter): bool {
+        return !is_a($presenter, 'Yoast\\WP\\SEO\\Presenters\\Title_Presenter');
+    }));
+}, 20);
+
 function wpbbshop_seo_breadcrumbs_235() {
     if (wpbbshop_yoast_active_235() && function_exists('yoast_breadcrumb')) {
         return yoast_breadcrumb('<nav class="wpbbshop-breadcrumbs yoast-breadcrumbs" aria-label="Breadcrumbs">','</nav>', false);

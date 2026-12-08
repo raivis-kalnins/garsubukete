@@ -52,6 +52,7 @@ add_filter('template_include', function($template) {
 }, PHP_INT_MAX);
 
 add_filter('pre_get_document_title', function($title) {
+    if (defined('WPSEO_VERSION') || defined('RANK_MATH_VERSION') || defined('AIOSEO_VERSION')) { return $title; }
     if (function_exists('pll_current_language') && pll_current_language('slug') === 'en') {
         $path = isset($_SERVER['REQUEST_URI']) ? trim((string)parse_url(wp_unslash($_SERVER['REQUEST_URI']), PHP_URL_PATH), '/') : '';
         if ($path === 'en') { return 'WP BB Home & Garden — Tools, garden and workshop equipment'; }

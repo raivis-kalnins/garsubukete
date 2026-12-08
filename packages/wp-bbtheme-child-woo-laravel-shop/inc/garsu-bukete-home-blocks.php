@@ -304,11 +304,46 @@ add_filter('render_block_core/media-text', static function (string $html, array 
 }, 10, 2);
 
 add_filter('render_block_wpbb/swiper', static function (string $html, array $block): string {
-    if (($block['attrs']['className'] ?? '') !== 'gb-home-swiper') {
-        return $html;
-    }
+    $is_home_hero = ($block['attrs']['className'] ?? '') === 'gb-home-swiper';
 
-    foreach ($block['attrs']['slides'] ?? [] as $slide) {
+    foreach ($block['attrs']['slides'] ?? [] as $index => $slide) {
+        $image = esc_url($slide['image'] ?? '');
+        if ($image !== '') {
+            $alt = sanitize_text_field($slide['imageAlt'] ?? $slide['alt'] ?? '');
+            if ($is_home_hero && $alt === '') {
+                $alt = $index === 0
+                    ? garsu_bukete_text('Šefpavāre gatavo ar garšvielām', 'A chef prepares food with spices', 'Повар готовит блюдо со специями')
+                    : garsu_bukete_text('Garšvielas un garšvielu maisījumi', 'Spices and seasoning blends', 'Специи и смеси приправ');
+            } elseif ($alt === '') {
+                $alt = sanitize_text_field($slide['title'] ?? '');
+            }
+
+            if ($alt !== '') {
+                $loading = $index === 0 ? 'eager' : 'lazy';
+                $attributes = ' src="' . $image . '" alt="' . esc_attr($alt) . '" loading="' . $loading . '" decoding="async"';
+                if ($is_home_hero && $index === 0) {
+                    $attributes .= ' fetchpriority="high"';
+                    $theme_uri = trailingslashit(get_stylesheet_directory_uri());
+                    if (strpos($image, $theme_uri) === 0) {
+                        $relative_path = rawurldecode(substr($image, strlen($theme_uri)));
+                        $image_path = get_stylesheet_directory() . '/' . ltrim($relative_path, '/');
+                        if (is_file($image_path)) {
+                            $dimensions = getimagesize($image_path);
+                            if (is_array($dimensions) && !empty($dimensions[0]) && !empty($dimensions[1])) {
+                                $attributes .= ' width="' . absint($dimensions[0]) . '" height="' . absint($dimensions[1]) . '"';
+                            }
+                        }
+                    }
+                }
+
+                $existing = '<img src="' . $image . '" alt="" loading="' . $loading . '" decoding="async">';
+                $html = str_replace($existing, '<img' . $attributes . '>', $html);
+            }
+        }
+
+        if (!$is_home_hero) {
+            continue;
+        }
         if (($slide['type'] ?? '') !== 'hero') {
             continue;
         }
@@ -326,6 +361,58 @@ add_filter('render_block_wpbb/swiper', static function (string $html, array $blo
 
     return $html;
 }, 10, 2);
+
+add_filter('the_content', static function (string $content): string {
+    if (!is_front_page() || !class_exists('WP_HTML_Tag_Processor')) {
+        return $content;
+    }
+
+    $alts = [
+        'garsu-bukete-chef.webp' => garsu_bukete_text('Šefpavāre gatavo ar garšvielām', 'A chef prepares food with spices', 'Повар готовит блюдо со специями'),
+        'garsu-bukete-spices.webp' => garsu_bukete_text('Garšvielas un garšvielu maisījumi', 'Spices and seasoning blends', 'Специи и смеси приправ'),
+        'galas-ediens.jpg' => garsu_bukete_text('Garšvielu maisījumi gaļas ēdieniem', 'Seasoning blends for meat dishes', 'Смеси приправ для мясных блюд'),
+        'garsu-bukete-no-salt.webp' => garsu_bukete_text('Garšvielu maisījums bez sāls', 'Salt-free seasoning blend', 'Смесь приправ без соли'),
+        'garsu-bukete-no-additives.webp' => garsu_bukete_text('Garšvielas bez E vielām', 'Spices without E-number additives', 'Специи без Е-добавок'),
+        'garsu-bukete-naturally-grown.webp' => garsu_bukete_text('Dabīgi audzētas garšvielas', 'Naturally grown spices', 'Специи, выращенные естественным путём'),
+        'hero-garsvielu-plaukts-768x576.webp' => garsu_bukete_text('Garšvielu plaukts Garšu buķetes veikalā', 'Spice shelves at Garšu buķete', 'Полки со специями в магазине Garšu buķete'),
+        'austrumu-saldumi.jpg' => garsu_bukete_text('Austrumu saldumi un gardumi', 'Eastern sweets and treats', 'Восточные сладости и лакомства'),
+        'garsu-bukete-tea.webp' => garsu_bukete_text('Tēja ikdienai un nesteidzīgai baudīšanai', 'Tea for everyday moments', 'Чай на каждый день'),
+        'garsu-bukete-nuts.webp' => garsu_bukete_text('Rieksti un žāvēti augļi', 'Nuts and dried fruit', 'Орехи и сухофрукты'),
+        'sudzuks.jpg' => garsu_bukete_text('Sudžuks un austrumu gardumi', 'Sudzhuk and Eastern treats', 'Суджук и восточные лакомства'),
+        'garsu-bukete-grains.webp' => garsu_bukete_text('Pākšaugi un graudaugi', 'Pulses and grains', 'Бобовые и крупы'),
+        'garsu-bukete-sweets.jpg' => garsu_bukete_text('Halva, lukums un citi austrumu saldumi', 'Halva, lokum and other Eastern sweets', 'Халва, лукум и другие восточные сладости'),
+        'garsu-bukete-nuts.jpg' => garsu_bukete_text('Rieksti ar garšvielām', 'Nuts with spices', 'Орехи со специями'),
+        'garsu-bukete-tea.jpg' => garsu_bukete_text('Tējas izlase Garšu buķetē', 'Tea selection at Garšu buķete', 'Ассортимент чая Garšu buķете'),
+        'garsu-bukete-spice-packs-1024x683.webp' => garsu_bukete_text('Garšvielu maisījumi ēdienu pagatavošanai', 'Seasoning blends for cooking', 'Смеси приправ для приготовления блюд'),
+        'garsu-bukete-meal.jpg' => garsu_bukete_text('Grilēta gaļa ar tomātiem un sparģeļiem', 'Grilled meat with tomatoes and asparagus', 'Мясо на гриле с томатами и спаржей'),
+        'garsu-bukete-spices-1024x682.webp' => garsu_bukete_text('Garšvielas un garšvielu maisījumi', 'Spices and seasoning blends', 'Специи и смеси приправ'),
+        'garsu-bukete-logo-300x300.png' => 'Garšu buķete',
+    ];
+
+    $processor = new WP_HTML_Tag_Processor($content);
+    while ($processor->next_tag('IMG')) {
+        $alt = trim((string) $processor->get_attribute('alt'));
+        $path = wp_parse_url((string) $processor->get_attribute('src'), PHP_URL_PATH);
+        $filename = $path ? strtolower(wp_basename($path)) : '';
+        if ($alt === '' && isset($alts[$filename])) {
+            $alt = $alts[$filename];
+            $processor->set_attribute('alt', $alt);
+        }
+        if ($alt !== '' && !$processor->get_attribute('title')) {
+            $processor->set_attribute('title', $alt);
+        }
+    }
+
+    return $processor->get_updated_html();
+}, 20);
+
+add_filter('wp_get_attachment_image_attributes', static function (array $attr): array {
+    if (is_admin() || !is_front_page() || !empty($attr['title']) || empty($attr['alt'])) {
+        return $attr;
+    }
+    $attr['title'] = $attr['alt'];
+    return $attr;
+}, 20);
 
 function garsu_bukete_is_legacy_home(string $content): bool {
     foreach (parse_blocks($content) as $block) {
