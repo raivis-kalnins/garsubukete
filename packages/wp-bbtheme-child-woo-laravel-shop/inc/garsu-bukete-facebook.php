@@ -9,6 +9,52 @@ function garsu_bukete_about_facebook_block(array $block): bool {
         && in_array($block['attrs']['sourceMode'] ?? 'facebook_api', ['manual', 'facebook_api'], true);
 }
 
+/**
+ * Keep the manually curated About feed scrollable on a three-card desktop.
+ * Supplement short lists with existing storefront artwork, not invented post URLs.
+ * Live Facebook API feeds are never supplemented with editorial cards.
+ */
+function garsu_bukete_about_facebook_fill(array $items): array {
+    if (count($items) >= 5) {
+        return $items;
+    }
+    $profile = 'https://www.facebook.com/garsubukete/';
+    $used = [];
+    foreach ($items as $item) {
+        if (!is_array($item)) {
+            continue;
+        }
+        foreach (['mediaUrl', 'media_url', 'image', 'imageUrl', 'thumbnail_url', 'thumbnailUrl', 'url'] as $key) {
+            if (!empty($item[$key]) && is_string($item[$key])) {
+                $used[] = basename((string) parse_url($item[$key], PHP_URL_PATH));
+                break;
+            }
+        }
+    }
+    $suggestions = [
+        ['garsu-bukete-spices.webp', garsu_bukete_text('Iedvesma: garšvielas ikdienas maltītēm', 'Inspiration: spices for everyday meals', 'Вдохновение: специи для повседневных блюд')],
+        ['garsu-bukete-tea.webp', garsu_bukete_text('Iedvesma: tējas baudīšanas mirkļi', 'Inspiration: moments to enjoy tea', 'Вдохновение: моменты за чашкой чая')],
+        ['garsu-bukete-nuts.webp', garsu_bukete_text('Iedvesma: rieksti un gardumi', 'Inspiration: nuts and treats', 'Вдохновение: орехи и лакомства')],
+        ['garsu-bukete-sweets.webp', garsu_bukete_text('Iedvesma: Austrumu saldumi', 'Inspiration: Eastern sweets', 'Вдохновение: восточные сладости')],
+        ['garsu-bukete-grains.webp', garsu_bukete_text('Iedvesma: graudaugi un pākšaugi', 'Inspiration: grains and pulses', 'Вдохновение: крупы и бобовые')],
+    ];
+    foreach ($suggestions as [$file, $caption]) {
+        if (count($items) >= 5) {
+            break;
+        }
+        if (in_array($file, $used, true) || !is_file(get_stylesheet_directory() . '/assets/brand/' . $file)) {
+            continue;
+        }
+        $items[] = [
+            'mediaUrl' => get_stylesheet_directory_uri() . '/assets/brand/' . $file,
+            'caption' => $caption,
+            'permalink' => $profile,
+        ];
+        $used[] = $file;
+    }
+    return $items;
+}
+
 add_filter('render_block_data', static function (array $block): array {
     if (garsu_bukete_about_facebook_block($block)) {
         $block['attrs'] = array_replace($block['attrs'], [
@@ -18,6 +64,17 @@ add_filter('render_block_data', static function (array $block): array {
             'pagination' => true, 'showCaptions' => true,
             'imageRatio' => '16 / 10', 'cardRadius' => '12px',
         ]);
+        $block['attrs']['limit'] = max(5, min(24, (int) ($block['attrs']['limit'] ?? 8)));
+        if (($block['attrs']['sourceMode'] ?? '') === 'manual') {
+            $items = json_decode((string) ($block['attrs']['itemsJson'] ?? ''), true);
+            if (is_array($items) && $items && array_is_list($items)) {
+                $items = garsu_bukete_about_facebook_fill($items);
+                $json = wp_json_encode($items);
+                if (is_string($json)) {
+                    $block['attrs']['itemsJson'] = $json;
+                }
+            }
+        }
     }
     return $block;
 }, 20);
@@ -40,7 +97,9 @@ add_filter('render_block_wpbb/soc-feed', static function (string $html, array $b
             $link = trim($m[1] ?? '');
             $body = $title !== '' ? '<h3 class="wpbb-swiper-slide__title">' . $title . '</h3>' : '';
             if ($link !== '') {
-                $body .= '<div class="wpbb-swiper-slide__actions"><a class="btn btn-primary" ' . $link . '>' . esc_html($read) . '</a></div>';
+                $label = preg_match('~href="https://(?:www\.)?facebook\.com/garsubukete/?(?:\?[^"]*)?"~i', $link)
+                    ? garsu_bukete_text('Atvērt Facebook', 'Open Facebook', 'Открыть Facebook') : $read;
+                $body .= '<div class="wpbb-swiper-slide__actions"><a class="btn btn-primary" ' . $link . '>' . esc_html($label) . '</a></div>';
             }
             return '<article class="wpbb-swiper-slide wpbb-swiper-slide--card">'
                 . '<div class="wpbb-swiper-slide__media">' . $m[2] . '</div>'
