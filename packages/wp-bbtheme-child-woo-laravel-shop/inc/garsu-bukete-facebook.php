@@ -12,7 +12,7 @@ function garsu_bukete_about_facebook_block(array $block): bool {
 /**
  * Keep the manually curated About feed scrollable on a three-card desktop.
  * Supplement short lists with existing storefront artwork, not invented post URLs.
- * Live Facebook API feeds are never supplemented with editorial cards.
+ * Editorial supplements are explicitly labeled and link to the shop profile.
  */
 function garsu_bukete_about_facebook_fill(array $items): array {
     if (count($items) >= 5) {
@@ -90,9 +90,13 @@ add_filter('render_block_wpbb/soc-feed', static function (string $html, array $b
         return $html;
     }
     $read = garsu_bukete_text('Lasīt Facebook', 'Read on Facebook', 'Читать в Facebook');
+    $rendered = [];
     $updated = preg_replace_callback(
         '~<article class="wpbb-soc-feed__card">(?:<a\b([^>]*)>)?(<img\b[^>]*>)(?:<span class="wpbb-soc-feed__caption">(.*?)</span>)?(?(1)</a>)</article>~s',
-        static function (array $m) use ($read): string {
+        static function (array $m) use ($read, &$rendered): string {
+            $image = new WP_HTML_Tag_Processor($m[2]);
+            $image->next_tag('IMG');
+            $rendered[] = ['mediaUrl' => (string) $image->get_attribute('src')];
             $title = $m[3] ?? '';
             $link = trim($m[1] ?? '');
             $body = $title !== '' ? '<h3 class="wpbb-swiper-slide__title">' . $title . '</h3>' : '';
@@ -108,6 +112,23 @@ add_filter('render_block_wpbb/soc-feed', static function (string $html, array $b
     );
     if ($updated === null || $count !== $expected) {
         return $html;
+    }
+    // Gutenberg may prepare nested block attributes before render_block_data.
+    // Count the actual cards and supplement only if the rendered feed is short.
+    $cards = garsu_bukete_about_facebook_fill($rendered);
+    $extra = '';
+    foreach (array_slice($cards, count($rendered)) as $item) {
+        $extra .= '<div class="swiper-slide"><article class="wpbb-swiper-slide wpbb-swiper-slide--card">'
+            . '<div class="wpbb-swiper-slide__media"><img src="' . esc_url($item['mediaUrl']) . '" alt="" loading="lazy" decoding="async"></div>'
+            . '<div class="wpbb-swiper-slide__content"><h3 class="wpbb-swiper-slide__title">' . esc_html($item['caption']) . '</h3>'
+            . '<div class="wpbb-swiper-slide__actions"><a class="btn btn-primary" href="' . esc_url($item['permalink']) . '" target="_blank" rel="noopener noreferrer">'
+            . esc_html(garsu_bukete_text('Atvērt Facebook', 'Open Facebook', 'Открыть Facebook')) . '</a></div></div></article></div>';
+    }
+    if ($extra !== '') {
+        $end = '</article></div>';
+        $position = strrpos($updated, $end);
+        if ($position === false) { return $html; }
+        $updated = substr_replace($updated, $extra, $position + strlen($end), 0);
     }
     $updated = preg_replace_callback(
         '~<(h[234]|div) class="wpbb-soc-feed__title">(.*?)</\1>~s',
@@ -134,6 +155,12 @@ add_filter('render_block_wpbb/soc-feed', static function (string $html, array $b
     $processor->add_class('gb-about-facebook-news');
     $processor->add_class('wpbb-swiper--cards');
     $processor->add_class('wpbb-swiper--effect-slide');
+    // Native scroll-snap is isolated from BBuilder's shared Swiper initializer.
+    $processor->remove_attribute('data-swiper');
+    $processor->set_attribute('data-gb-facebook-prev', garsu_bukete_text('Iepriekšējais', 'Previous', 'Назад'));
+    $processor->set_attribute('data-gb-facebook-next', garsu_bukete_text('Nākamais', 'Next', 'Вперёд'));
+    $processor->set_attribute('data-gb-facebook-page', garsu_bukete_text('Karuseļa pozīcija', 'Carousel position', 'Позиция карусели'));
+    $processor->set_attribute('data-gb-facebook-track', garsu_bukete_text('Jaunumu karuselis', 'News carousel', 'Карусель новостей'));
     return $processor->get_updated_html();
 }, 20, 2);
 
@@ -142,4 +169,7 @@ add_action('wp_enqueue_scripts', static function (): void {
     $css = '/assets/css/garsu-bukete-facebook.css';
     wp_enqueue_style('garsu-bukete-facebook', get_stylesheet_directory_uri() . $css,
         ['garsu-bukete'], (string) filemtime(get_stylesheet_directory() . $css));
+    $js = '/assets/js/garsu-bukete-facebook.js';
+    wp_enqueue_script('garsu-bukete-facebook', get_stylesheet_directory_uri() . $js,
+        [], (string) filemtime(get_stylesheet_directory() . $js), true);
 }, PHP_INT_MAX);

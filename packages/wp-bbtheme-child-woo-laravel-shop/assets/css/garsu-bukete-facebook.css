@@ -37,12 +37,96 @@
 .gb-about-facebook-news .wpbb-swiper-slide__actions a { min-height: 40px; }
 .gb-about-facebook-news .gb-news-all a { padding: 12px 22px; }
 .gb-about-facebook-news :is(.swiper-button-lock, .swiper-pagination-lock) { display: none !important; }
-/* Same visible card layout before the shared Swiper script initializes. */
-.gb-about-facebook-news .swiper:not(.swiper-initialized) .swiper-wrapper { gap: 18px; }
-.gb-about-facebook-news .swiper:not(.swiper-initialized) .swiper-slide { flex: 0 0 calc((100% - 36px) / 3); }
+/* Native scroll-snap: no dependency on the external Swiper script or stylesheet. */
+.gb-store .gb-about-facebook-news .swiper { position: relative; overflow: hidden; }
+.gb-store .gb-about-facebook-news .swiper > .swiper-wrapper {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 18px;
+    width: 100%;
+    height: auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    transform: none;
+    box-sizing: border-box;
+}
+.gb-store .gb-about-facebook-news .swiper-wrapper > .swiper-slide {
+    flex: 0 0 calc((100% - 36px) / 3);
+    min-width: 0;
+    max-width: none;
+    height: auto;
+    scroll-snap-align: start;
+    box-sizing: border-box;
+}
+.gb-about-facebook-news .swiper-wrapper:focus-visible {
+    outline: 2px solid var(--gb-red);
+    outline-offset: -2px;
+}
+.gb-about-facebook-news[data-gb-facebook-ready="1"] .swiper-wrapper {
+    scrollbar-width: none;
+}
+.gb-about-facebook-news[data-gb-facebook-ready="1"] .swiper-wrapper::-webkit-scrollbar { display: none; }
+.gb-store .gb-about-facebook-news .swiper > :is(.swiper-button-prev, .swiper-button-next, .swiper-pagination) {
+    display: none !important;
+}
+.gb-store .gb-about-facebook-news .gb-facebook-arrow {
+    position: absolute;
+    z-index: 2;
+    top: calc((100% - var(--gb-news-pagination-space, 44px)) / 2);
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--gb-line);
+    border-radius: 50%;
+    background: #fff;
+    color: var(--gb-ink);
+    font: 400 24px/1 Arial, sans-serif;
+    cursor: pointer;
+    box-shadow: 0 2px 8px #0002;
+}
+.gb-about-facebook-news .gb-facebook-prev { left: 8px; }
+.gb-about-facebook-news .gb-facebook-next { right: 8px; }
+.gb-about-facebook-news .gb-facebook-arrow:disabled { opacity: .4; cursor: default; }
+.gb-about-facebook-news .gb-facebook-dots {
+    position: absolute;
+    bottom: 5px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+}
+.gb-store .gb-about-facebook-news .gb-facebook-dot {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+}
+.gb-about-facebook-news .gb-facebook-dot::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--gb-line);
+}
+.gb-about-facebook-news .gb-facebook-dot[aria-current="true"]::before { background: var(--gb-red); }
+.gb-store .gb-about-facebook-news :is(.gb-facebook-arrow, .gb-facebook-dots)[hidden] { display: none !important; }
 @media (max-width: 991px) {
-    .gb-about-facebook-news .swiper:not(.swiper-initialized) .swiper-slide { flex-basis: calc((100% - 18px) / 2); }
+    .gb-store .gb-about-facebook-news .swiper-wrapper > .swiper-slide { flex-basis: calc((100% - 18px) / 2); }
 }
 @media (max-width: 767px) {
-    .gb-about-facebook-news .swiper:not(.swiper-initialized) .swiper-slide { flex-basis: 100%; }
+    .gb-store .gb-about-facebook-news .swiper-wrapper > .swiper-slide { flex-basis: 100%; }
 }
