@@ -4,6 +4,8 @@ defined('ABSPATH') || exit;
 
 define('WPBBSHOP_VERSION', wp_get_theme()->get('Version'));
 
+require_once __DIR__ . '/inc/garsu-bukete-facebook.php';
+
 add_action('after_setup_theme', function() {
     load_theme_textdomain('wpbbshop', get_stylesheet_directory() . '/languages');
     add_theme_support('title-tag');

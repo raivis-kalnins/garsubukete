@@ -1,0 +1,48 @@
+/* Match the homepage product guides; scope all overrides to About Facebook. */
+.gb-store .gb-about .gb-about-facebook:has(.gb-about-facebook-news),
+.gb-store .gb-about-facebook-news {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-inline: auto;
+}
+.gb-store .gb-about-facebook-news {
+    padding-block: clamp(28px, 5vw, 58px);
+}
+.gb-store .gb-about-facebook-news > h2,
+.gb-store .gb-about-facebook-news > .wpbb-fie-block > h2 {
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 0 22px;
+    padding-bottom: 14px;
+    color: var(--gb-red);
+    background: linear-gradient(90deg, #a71c2a, var(--gb-red)) left bottom / 100% 4px no-repeat;
+    font-size: clamp(1.8rem, 4vw, 3.5rem);
+    font-weight: 820;
+    line-height: 1.05;
+    letter-spacing: .035em;
+    text-transform: uppercase;
+    text-wrap: balance;
+}
+.gb-store .gb-about-facebook-news .swiper {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 0 0 var(--gb-news-pagination-space, 44px);
+}
+.gb-about-facebook-news .swiper-wrapper { align-items: stretch; }
+.gb-about-facebook-news .swiper-slide { display: flex; height: auto; }
+.gb-about-facebook-news .wpbb-swiper-slide { width: 100%; }
+.gb-about-facebook-news .wpbb-swiper-slide__title { overflow-wrap: anywhere; }
+.gb-about-facebook-news .wpbb-swiper-slide__actions a { min-height: 40px; }
+.gb-about-facebook-news .gb-news-all a { padding: 12px 22px; }
+.gb-about-facebook-news :is(.swiper-button-lock, .swiper-pagination-lock) { display: none !important; }
+/* Same visible card layout before the shared Swiper script initializes. */
+.gb-about-facebook-news .swiper:not(.swiper-initialized) .swiper-wrapper { gap: 18px; }
+.gb-about-facebook-news .swiper:not(.swiper-initialized) .swiper-slide { flex: 0 0 calc((100% - 36px) / 3); }
+@media (max-width: 991px) {
+    .gb-about-facebook-news .swiper:not(.swiper-initialized) .swiper-slide { flex-basis: calc((100% - 18px) / 2); }
+}
+@media (max-width: 767px) {
+    .gb-about-facebook-news .swiper:not(.swiper-initialized) .swiper-slide { flex-basis: 100%; }
+}
