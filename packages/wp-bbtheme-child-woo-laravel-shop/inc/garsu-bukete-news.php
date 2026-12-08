@@ -176,7 +176,7 @@ function garsu_bukete_home_news_blocks(?string $language = null): string {
 <!-- wp:group {"tagName":"section","className":"gb-wrap gb-home-news","layout":{"type":"default"}} -->
 <section class="wp-block-group gb-wrap gb-home-news">
 <!-- wp:heading -->
-<h2 class="wp-block-heading"><?php echo esc_html($heading); ?></h2>
+<h2 class="wp-block-heading"><?php echo garsu_bukete_two_tone_heading($heading); ?></h2>
 <!-- /wp:heading -->
 <?php echo garsu_bukete_news_swiper_block($language); ?>
 <!-- wp:buttons {"className":"gb-news-all","layout":{"type":"flex","justifyContent":"center"}} -->

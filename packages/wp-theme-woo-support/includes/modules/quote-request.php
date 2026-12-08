@@ -248,6 +248,11 @@ function wp_theme_woo_quote_handle_page_actions() {
         $email = sanitize_email( wp_unslash( $_POST['quote_email'] ?? '' ) );
         if ( ! $name || ! is_email( $email ) ) { wc_add_notice( __( 'Please enter your name and a valid email address.', 'wp-theme-woo-support' ), 'error' ); return; }
         if ( empty( $_POST['quote_privacy'] ) ) { wc_add_notice( __( 'Please confirm you have read the privacy information.', 'wp-theme-woo-support' ), 'error' ); return; }
+        $errors = apply_filters( 'wp_theme_woo_quote_submission_errors', new WP_Error() );
+        if ( $errors->has_errors() ) {
+            foreach ( $errors->get_error_messages() as $error ) { wc_add_notice( $error, 'error' ); }
+            return;
+        }
         $company = sanitize_text_field( wp_unslash( $_POST['quote_company'] ?? '' ) );
         $phone = sanitize_text_field( wp_unslash( $_POST['quote_phone'] ?? '' ) );
         $message = sanitize_textarea_field( wp_unslash( $_POST['quote_message'] ?? '' ) );
@@ -269,6 +274,14 @@ function wp_theme_woo_quote_basket_shortcode() {
     $items = wp_theme_woo_quote_items();
     $privacy = function_exists( 'wp_theme_essential_page_url' ) ? wp_theme_essential_page_url( 'privacy-policy' ) : home_url( '/privacy-policy/' );
     $terms = function_exists( 'wp_theme_essential_page_url' ) ? wp_theme_essential_page_url( 'terms-and-conditions' ) : home_url( '/terms-and-conditions/' );
+    $details = array();
+    if ( 'submit' === ( $_POST['wp_theme_quote_action'] ?? '' ) && isset( $_POST['wp_theme_quote_nonce'] ) &&
+        is_string( $_POST['wp_theme_quote_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['wp_theme_quote_nonce'] ) ), 'wp_theme_quote_submit' ) ) {
+        foreach ( array( 'name', 'email', 'company', 'phone', 'message', 'privacy' ) as $field ) {
+            $value = $_POST[ 'quote_' . $field ] ?? '';
+            $details[ $field ] = is_string( $value ) ? wp_unslash( $value ) : '';
+        }
+    }
     ob_start();
     echo '<section class="wp-theme-quote-page"><div class="container"><header class="wp-theme-quote-page__head"><p class="wp-theme-sector-eyebrow">' . esc_html__( 'Product enquiry', 'wp-theme-woo-support' ) . '</p><h1>' . esc_html__( 'Request a Quote', 'wp-theme-woo-support' ) . '</h1><p>' . esc_html__( 'Build a quote list without affecting your shopping cart. Product variations and selected options are kept with the request.', 'wp-theme-woo-support' ) . '</p></header>';
     if ( isset( $_GET['quote_submitted'] ) ) echo '<div class="woocommerce-message" role="status">' . esc_html__( 'Thank you. Your quote request has been sent.', 'wp-theme-woo-support' ) . '</div>'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -291,9 +304,15 @@ function wp_theme_woo_quote_basket_shortcode() {
         <form class="wp-theme-quote-request-form" method="post" action="<?php echo esc_url( wp_theme_woo_quote_page_url() ); ?>">
             <input type="hidden" name="wp_theme_quote_action" value="submit"><?php wp_nonce_field( 'wp_theme_quote_submit', 'wp_theme_quote_nonce' ); ?>
             <h2><?php esc_html_e( 'Your details', 'wp-theme-woo-support' ); ?></h2>
-            <div class="wp-theme-quote-form-grid"><label><?php esc_html_e( 'Name', 'wp-theme-woo-support' ); ?> *<input required type="text" name="quote_name" autocomplete="name"></label><label><?php esc_html_e( 'Email', 'wp-theme-woo-support' ); ?> *<input required type="email" name="quote_email" autocomplete="email"></label><label><?php esc_html_e( 'Company', 'wp-theme-woo-support' ); ?><input type="text" name="quote_company" autocomplete="organization"></label><label><?php esc_html_e( 'Phone', 'wp-theme-woo-support' ); ?><input type="tel" name="quote_phone" autocomplete="tel"></label></div>
-            <label><?php esc_html_e( 'Message or project details', 'wp-theme-woo-support' ); ?><textarea name="quote_message" rows="5"></textarea></label>
-            <label class="wp-theme-quote-consent"><input required type="checkbox" name="quote_privacy" value="1"><span><?php echo wp_kses_post( sprintf( __( 'I have read the <a href="%1$s">Privacy Policy</a> and understand the <a href="%2$s">Terms & Conditions</a>.', 'wp-theme-woo-support' ), esc_url( $privacy ), esc_url( $terms ) ) ); ?></span></label>
+            <div class="wp-theme-quote-form-grid">
+                <label><?php esc_html_e( 'Name', 'wp-theme-woo-support' ); ?> *<input required type="text" name="quote_name" autocomplete="name" value="<?php echo esc_attr( $details['name'] ?? '' ); ?>"></label>
+                <label><?php esc_html_e( 'Email', 'wp-theme-woo-support' ); ?> *<input required type="email" name="quote_email" autocomplete="email" value="<?php echo esc_attr( $details['email'] ?? '' ); ?>"></label>
+                <label><?php esc_html_e( 'Company', 'wp-theme-woo-support' ); ?><input type="text" name="quote_company" autocomplete="organization" value="<?php echo esc_attr( $details['company'] ?? '' ); ?>"></label>
+                <label><?php esc_html_e( 'Phone', 'wp-theme-woo-support' ); ?><input type="tel" name="quote_phone" autocomplete="tel" value="<?php echo esc_attr( $details['phone'] ?? '' ); ?>"></label>
+            </div>
+            <label><?php esc_html_e( 'Message or project details', 'wp-theme-woo-support' ); ?><textarea name="quote_message" rows="5"><?php echo esc_textarea( $details['message'] ?? '' ); ?></textarea></label>
+            <label class="wp-theme-quote-consent"><input required type="checkbox" name="quote_privacy" value="1" <?php checked( ! empty( $details['privacy'] ) ); ?>><span><?php echo wp_kses_post( sprintf( __( 'I have read the <a href="%1$s">Privacy Policy</a> and understand the <a href="%2$s">Terms & Conditions</a>.', 'wp-theme-woo-support' ), esc_url( $privacy ), esc_url( $terms ) ) ); ?></span></label>
+            <?php do_action( 'wp_theme_woo_quote_before_submit_button' ); ?>
             <button type="submit" class="button alt"><?php esc_html_e( 'Send quote request', 'wp-theme-woo-support' ); ?></button>
         </form>
     </div></div></section>

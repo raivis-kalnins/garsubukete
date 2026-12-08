@@ -514,7 +514,7 @@ public function register_assets() {
             'socFeedConnectionMeta' => $this->wpbb_soc_feed_editor_connection_meta(),
         ]) . ';', 'before');
         wp_register_script('wpbb-editor-enhancer', WPBB_PLUGIN_URL . 'assets/editor-enhancer.js', ['wp-dom-ready'], WPBB_VERSION, true);
-        wp_register_script('wpbb-form-view', WPBB_PLUGIN_URL . 'assets/form.js', [], WPBB_VERSION, true);
+        wp_register_script('wpbb-form-view', WPBB_PLUGIN_URL . 'assets/form.js', [], (string) filemtime(plugin_dir_path(__DIR__) . 'assets/form.js'), true);
         wp_register_script('wpbb-copy-code', WPBB_PLUGIN_URL . 'assets/copy-code.js', [], WPBB_VERSION, true);
         wp_register_script('wpbb-ajax-search', WPBB_PLUGIN_URL . 'assets/ajax-search.js', [], WPBB_VERSION, true);
         wp_register_script('wpbb-content-filters', WPBB_PLUGIN_URL . 'assets/content-filters.js', [], WPBB_VERSION, true);
@@ -1977,13 +1977,9 @@ public function render_spinner_block($attributes, $content, $block) {
         $enable_steps = !empty($attributes['enableSteps']);
         $enable_conditional = !empty($attributes['enableConditional']);
         $fields = (!empty($attributes['fields']) && is_array($attributes['fields'])) ? $attributes['fields'] : wpbb_parse_fields_json($attributes['fieldsJson'] ?? '');
-        $hcaptcha_enabled = (bool) wpbb_get_option('hcaptcha_enabled', 0);
-        $recaptcha_enabled = (bool) wpbb_get_option('recaptcha_enabled', 0);
-        $hcaptcha_site_key = $hcaptcha_enabled ? wpbb_get_option('hcaptcha_site_key', '') : '';
-        $hcaptcha_secret_key = $hcaptcha_enabled ? wpbb_get_option('hcaptcha_secret_key', '') : '';
-        $recaptcha_site_key = $recaptcha_enabled ? wpbb_get_option('recaptcha_site_key', '') : '';
-        $recaptcha_secret_key = $recaptcha_enabled ? wpbb_get_option('recaptcha_secret_key', '') : '';
-        $captcha_provider = ($hcaptcha_site_key && $hcaptcha_secret_key) ? 'hcaptcha' : (($recaptcha_site_key && $recaptcha_secret_key) ? 'recaptcha' : '');
+        $captcha_provider = wpbb_form_captcha_provider();
+        $hcaptcha_site_key = wpbb_get_option('hcaptcha_site_key', '');
+        $recaptcha_site_key = wpbb_get_option('recaptcha_site_key', '');
         if ($captcha_provider === 'hcaptcha') {
             wp_enqueue_script('hcaptcha-api', 'https://js.hcaptcha.com/1/api.js', [], null, true);
         } elseif ($captcha_provider === 'recaptcha') {

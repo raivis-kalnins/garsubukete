@@ -137,7 +137,8 @@
       }
       if (window.hcaptcha && typeof window.hcaptcha.render === 'function') {
         try {
-          window.hcaptcha.render(widget);
+          var size = widget.dataset.size || (widget.parentElement.clientWidth < 303 ? 'compact' : 'normal');
+          window.hcaptcha.render(widget, { size: size });
           widget.dataset.wpbbCaptchaRendered = '1';
         } catch (e) {
           if (widget.querySelector('iframe')) widget.dataset.wpbbCaptchaRendered = '1';

@@ -8,9 +8,14 @@ get_header(); ?>
 <?php if (function_exists('wpbbshop_seo_breadcrumbs_235')) { echo wpbbshop_seo_breadcrumbs_235(); } ?>
 <?php while (have_posts()) : the_post();
     $slug = get_post_field('post_name', get_the_ID());
-    $is_info = (function_exists('wpbbshop_information_page_definitions') && array_key_exists($slug, wpbbshop_information_page_definitions())) || in_array($slug, array('piegade-un-apmaksa','delivery-payment','about-us'), true);
+    $is_info = (function_exists('wpbbshop_information_page_definitions') && array_key_exists($slug, wpbbshop_information_page_definitions())) || in_array($slug, ['about-us', 'o-kompanii', 'piegade-un-apmaksa', 'delivery-payment'], true);
+    $brand_heading = in_array($slug, [
+        'par-mums', 'about-us', 'o-kompanii',
+        'piegade-un-apmaksa', 'delivery-payment', 'dostavka-oplata',
+        'pirksanas-noteikumi', 'terms-and-conditions', 'usloviya-pokupki',
+    ], true);
 ?>
-  <header class="wpbbshop-page-heading<?php echo $is_info ? ' wpbbshop-info-heading' : ''; ?>">
+  <header class="wpbbshop-page-heading<?php echo $is_info ? ' wpbbshop-info-heading' : ''; ?><?php echo $brand_heading ? ' gb-brand-info-heading' : ''; ?>">
     <?php if ($is_info) : ?><span class="wpbbshop-page-kicker">Garšu buķete</span><?php endif; ?>
     <h1><?php the_title(); ?></h1>
   </header>

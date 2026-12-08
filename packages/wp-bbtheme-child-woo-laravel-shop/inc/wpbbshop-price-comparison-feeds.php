@@ -687,16 +687,20 @@ function wpbbshop_compare_feed_admin_regenerate() {
 }
 add_action('admin_post_wpbbshop_regenerate_comparison_feeds', 'wpbbshop_compare_feed_admin_regenerate');
 
-function wpbbshop_compare_badges_html() {
-    $html = '';
+function wpbbshop_compare_badges(): array {
+    $badges = [];
     if (wpbbshop_get_theme_option('show_kurpirkt_badge', '1') === '1') {
-        $html .= '<a class="wpbbshop-compare-badge wpbbshop-compare-badge--kurpirkt" href="https://www.kurpirkt.lv" target="_blank" rel="noopener noreferrer" title="KurPirkt.lv"><img src="https://www.kurpirkt.lv/media/kurpirkt88.gif" width="88" height="31" alt="KurPirkt.lv"></a>';
+        $badges['kurpirkt'] = '<a class="wpbbshop-compare-badge wpbbshop-compare-badge--kurpirkt" href="https://www.kurpirkt.lv" target="_blank" rel="noopener noreferrer" title="KurPirkt.lv"><img src="https://www.kurpirkt.lv/media/kurpirkt120.gif" width="120" height="40" alt="KurPirkt.lv"></a>';
     }
     if (wpbbshop_get_theme_option('show_salidzini_badge', '1') === '1') {
-        $html .= '<a class="wpbbshop-compare-badge wpbbshop-compare-badge--salidzini" href="https://www.salidzini.lv/" target="_blank" rel="noopener noreferrer" title="Salidzini.lv"><img src="https://static.salidzini.lv/images/logo_button_green.webp" width="190" height="60" alt="Salidzini.lv"></a>';
+        $badges['salidzini'] = '<a class="wpbbshop-compare-badge wpbbshop-compare-badge--salidzini" href="https://www.salidzini.lv/" target="_blank" rel="noopener noreferrer" title="Salidzini.lv"><img src="https://static.salidzini.lv/images/logo_button_dark.webp" width="190" height="60" alt="Salidzini.lv"></a>';
     }
     if (wpbbshop_get_theme_option('show_ceno_badge', '1') === '1') {
-        $html .= '<a class="wpbbshop-compare-badge wpbbshop-compare-badge--ceno" href="https://ceno.lv/" target="_blank" rel="noopener noreferrer" title="Ceno.lv">Ceno.lv</a>';
+        $badges['ceno'] = '<a class="wpbbshop-compare-badge wpbbshop-compare-badge--ceno" href="https://ceno.lv/" target="_blank" rel="noopener noreferrer" title="Ceno.lv">Ceno.lv</a>';
     }
-    return $html;
+    return $badges;
+}
+
+function wpbbshop_compare_badges_html() {
+    return implode('', wpbbshop_compare_badges());
 }

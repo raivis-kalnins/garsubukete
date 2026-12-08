@@ -171,6 +171,14 @@ if (!function_exists('wpbb_get_theme_container_width')) {
 }
 
 
+function wpbb_form_captcha_provider() {
+    $hcaptcha = wpbb_get_option('hcaptcha_enabled', 0);
+    $recaptcha = wpbb_get_option('recaptcha_enabled', 0);
+    if ($hcaptcha && wpbb_get_option('hcaptcha_site_key') && wpbb_get_option('hcaptcha_secret_key')) return 'hcaptcha';
+    if ($recaptcha && wpbb_get_option('recaptcha_site_key') && wpbb_get_option('recaptcha_secret_key')) return 'recaptcha';
+    return $hcaptcha ? 'hcaptcha' : ($recaptcha ? 'recaptcha' : '');
+}
+
 if (!function_exists('wpbb_verify_hcaptcha_token')) {
     /**
      * Verify an hCaptcha token using the credentials saved in WP BBuilder.
@@ -187,10 +195,13 @@ if (!function_exists('wpbb_verify_hcaptcha_token')) {
         if ($token === '') return new WP_Error('wpbb_hcaptcha_missing_token', __('Please complete the hCaptcha challenge.', 'wp-bbuilder'));
         $body = ['secret' => $secret, 'sitekey' => $site_key, 'response' => $token];
         if ($remote_ip !== '') $body['remoteip'] = sanitize_text_field((string) $remote_ip);
-        $response = wp_remote_post('https://hcaptcha.com/siteverify', ['timeout' => 12, 'body' => $body]);
+        $response = wp_remote_post('https://api.hcaptcha.com/siteverify', ['timeout' => 12, 'body' => $body]);
         if (is_wp_error($response)) return $response;
+        if (wp_remote_retrieve_response_code($response) !== 200) {
+            return new WP_Error('wpbb_hcaptcha_unavailable', __('hCaptcha verification is temporarily unavailable.', 'wp-bbuilder'));
+        }
         $decoded = json_decode(wp_remote_retrieve_body($response), true);
-        if (empty($decoded['success'])) return new WP_Error('wpbb_hcaptcha_failed', __('hCaptcha verification failed. Please try again.', 'wp-bbuilder'));
+        if (($decoded['success'] ?? false) !== true) return new WP_Error('wpbb_hcaptcha_failed', __('hCaptcha verification failed. Please try again.', 'wp-bbuilder'));
         return true;
     }
 }

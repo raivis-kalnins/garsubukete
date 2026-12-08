@@ -118,7 +118,7 @@ add_filter('gettext', function($translated, $text, $domain) {
     if (is_admin() || wpbbshop_v313_is_en()) { return $translated; }
     $map = array(
         'My Quote' => 'Cenu pieprasījums',
-        'Add to Quote' => 'Pievienot cenu pieprasījumam',
+        'Add to Quote' => 'Pieprasīt cenu',
         'Request a Quote' => 'Pieprasīt cenu',
         'Your selection' => 'Jūsu izvēle',
         'Shopping cart' => 'Izvēlētās preces',

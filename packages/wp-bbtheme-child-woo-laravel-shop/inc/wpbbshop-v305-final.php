@@ -88,16 +88,18 @@ function wpbbshop_v305_ajax_product_search() {
                 'url'=>get_permalink($id),
                 'image'=>wpbbshop_v305_demo_image_url($product),
                 'category'=>$category,
-                'stock'=>$product->is_in_stock() ? (wpbbshop_v305_is_english() ? 'In stock' : 'Ir noliktavā') : (wpbbshop_v305_is_english() ? 'Out of stock' : 'Nav noliktavā'),
+                'stock'=>$product->is_in_stock()
+                    ? garsu_bukete_text('Ir noliktavā', 'In stock', 'В наличии')
+                    : garsu_bukete_text('Nav noliktavā', 'Out of stock', 'Нет в наличии'),
                 'sale'=>$product->is_on_sale(),
             );
         }
     }
     wp_send_json_success(array(
         'items'=>$items,
-        'allUrl'=>add_query_arg(array('s'=>$term,'post_type'=>'product'), wpbbshop_v305_is_english() ? home_url('/') : home_url('/lv/')),
-        'allLabel'=>wpbbshop_v305_is_english() ? 'View all results' : 'Skatīt visus rezultātus',
-        'emptyLabel'=>wpbbshop_v305_is_english() ? 'No products found.' : 'Preces netika atrastas.',
+        'allUrl'=>add_query_arg(array('s'=>rawurlencode($term),'post_type'=>'product'), garsu_bukete_home_url()),
+        'allLabel'=>garsu_bukete_text('Skatīt visus rezultātus', 'View all results', 'Все результаты'),
+        'emptyLabel'=>garsu_bukete_text('Preces netika atrastas.', 'No products found.', 'Товары не найдены.'),
     ));
 }
 
@@ -139,6 +141,9 @@ function wpbbshop_v305_info_content($lang, $type) {
 
 function wpbbshop_v305_upsert_page($slug, $title, $content, $excerpt, $lang) {
     $page = get_page_by_path($slug, OBJECT, 'page');
+    if ($page && in_array($slug, ['par-mums', 'about-us'], true) && has_blocks($page->post_content)) {
+        return (int) $page->ID;
+    }
     $data = array('post_type'=>'page','post_status'=>'publish','post_title'=>$title,'post_name'=>$slug,'post_content'=>$content,'post_excerpt'=>$excerpt,'comment_status'=>'closed','ping_status'=>'closed');
     if ($page) { $data['ID'] = $page->ID; $id = wp_update_post($data, true); }
     else { $id = wp_insert_post($data, true); }

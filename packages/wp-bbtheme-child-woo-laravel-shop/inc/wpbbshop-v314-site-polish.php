@@ -135,7 +135,7 @@ function wpbbshop_v314_footer_js() {
 
         // Latvian quote helper copy can be injected by a plugin after gettext has already run.
         if(!document.documentElement.lang.toLowerCase().startsWith('en')){
-          var map={'Your selection':'Jūsu izvēle','Shopping cart':'Izvēlētās preces','Your cart is ready when you are.':'Jūsu izvēlētās preces ir gatavas.','Continue shopping':'Turpināt iepirkties','My Quote':'Cenu pieprasījums','Add to Quote':'Pievienot cenu pieprasījumam'};
+          var map={'Your selection':'Jūsu izvēle','Shopping cart':'Izvēlētās preces','Your cart is ready when you are.':'Jūsu izvēlētās preces ir gatavas.','Continue shopping':'Turpināt iepirkties','My Quote':'Cenu pieprasījums','Add to Quote':'Pieprasīt cenu'};
           function translate(root){
             var walker=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT);var n;
             while((n=walker.nextNode())){var v=(n.nodeValue||'').trim();if(map[v])n.nodeValue=n.nodeValue.replace(v,map[v]);}

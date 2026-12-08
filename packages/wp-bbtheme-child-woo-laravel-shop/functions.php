@@ -27,11 +27,12 @@ add_action('after_setup_theme', function() {
 });
 
 add_action('wp_enqueue_scripts', function() {
-    wp_enqueue_style('wpbbshop-theme', get_stylesheet_directory_uri() . '/assets/css/theme.css', [], WPBBSHOP_VERSION);
+    wp_enqueue_style('wpbbshop-theme', get_stylesheet_directory_uri() . '/assets/css/theme.css', [], (string) filemtime(get_stylesheet_directory() . '/assets/css/theme.css'));
     wp_enqueue_script('wpbbshop-theme', get_stylesheet_directory_uri() . '/assets/js/theme.js', ['jquery'], (string) filemtime(get_stylesheet_directory() . '/assets/js/theme.js'), true);
     wp_localize_script('wpbbshop-theme', 'WpbbshopTheme', [
         'ajaxUrl' => admin_url('admin-ajax.php'),
         'nonce' => wp_create_nonce('wpbbshop_ajax'),
+        'language' => function_exists('pll_current_language') ? pll_current_language('slug') : '',
     ]);
 }, 20);
 
@@ -43,7 +44,7 @@ add_action('wp_enqueue_scripts', function() {
 }, 99);
 
 add_action('enqueue_block_editor_assets', function() {
-    wp_enqueue_style('wpbbshop-editor', get_stylesheet_directory_uri() . '/assets/css/theme.css', [], WPBBSHOP_VERSION);
+    wp_enqueue_style('wpbbshop-editor', get_stylesheet_directory_uri() . '/assets/css/theme.css', [], (string) filemtime(get_stylesheet_directory() . '/assets/css/theme.css'));
 });
 
 remove_action('wp_head', 'print_emoji_detection_script', 7);
@@ -202,10 +203,10 @@ function wpbbshop_default_options() {
         'gb_company_name' => 'Garšu buķete SIA',
         'gb_manufacturer_address' => 'Ķemeru iela 1A, Jūrmala, LV-2015, Latvija',
         'gb_contact_persons' => "Valerijs Ladisovs\nJuris Belte",
-        'gb_legal_address' => '',
-        'gb_registration_number' => '',
-        'gb_vat_number' => '',
-        'gb_bank_details' => '',
+        'gb_legal_address' => 'Ķemeru iela 1A, Jūrmala, LV-2015, Latvija',
+        'gb_registration_number' => '40203002684',
+        'gb_vat_number' => 'LV40203002684',
+        'gb_bank_details' => "Banka: AS Swedbank\nSWIFT/BIC: HABALV22",
         'gb_wholesale_address' => 'Jēkabpils 20, Jūrmala',
         'gb_wholesale_phones' => "+371 29130053\n+371 27310555",
         'gb_wholesale_email' => 'garsubukete@gmail.com',
@@ -548,13 +549,25 @@ function wpbbshop_product_quick_actions($product_id, $include_compare = true) {
 
 
 function wpbbshop_sale_badge($product) {
-    if (wpbbshop_get_theme_option('show_sale_badges', '1') !== '1' || !$product || !is_a($product, 'WC_Product') || !$product->is_on_sale()) {
+    if (wpbbshop_get_theme_option('show_sale_badges', '1') !== '1' || !$product || !is_a($product, 'WC_Product')) {
+        return '';
+    }
+    $is_garsu_store = false;
+    $host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+    $host = preg_replace('/:\d+$/', '', $host);
+    if ('garsubukete.localhost' === $host) {
+        $is_garsu_store = true;
+    }
+    if (!$product->is_on_sale()) {
         return '';
     }
     $regular = (float) $product->get_regular_price();
     $sale = (float) $product->get_sale_price();
     if ($regular > 0 && $sale > 0 && $sale < $regular) {
         $percent = round((($regular - $sale) / $regular) * 100);
+        if ($is_garsu_store) {
+            return '<span class="wpbbshop-sale-badge-group"><span class="wpbbshop-sale-badge wpbbshop-sale-badge--red">Akcija</span><span class="wpbbshop-sale-badge wpbbshop-sale-badge--discount">-' . esc_html($percent) . '%</span></span>';
+        }
         return '<span class="wpbbshop-sale-badge">-' . esc_html($percent) . '%</span>';
     }
     return '<span class="wpbbshop-sale-badge">' . esc_html(wpbbshop_v312_t('Izpārdošana', 'Sale')) . '</span>';
@@ -992,8 +1005,12 @@ function wpbbshop_theme_settings_page() {
                 <?php wpbbshop_theme_settings_field('social_instagram', 'Instagram URL', 'text', 'Used by the clickable footer social icon.'); ?>
                 <?php wpbbshop_theme_settings_field('social_tiktok', 'TikTok URL', 'text', 'Used by the clickable footer social icon.'); ?>
                 <?php wpbbshop_theme_settings_field('social_youtube', 'YouTube URL', 'text', 'Optional. Leave blank to hide the YouTube icon.'); ?>
-                <?php wpbbshop_theme_settings_field('footer_payment_methods', 'Payment method badges', 'textarea', 'Comma separated.'); ?>
-                <?php wpbbshop_theme_settings_field('footer_delivery_partners', 'Delivery partner badges', 'textarea', 'Comma separated.'); ?>
+            </table>
+            <h2>Maksājumi un piegāde</h2>
+            <p><a href="<?php echo esc_url(admin_url('admin.php?page=wc-settings&tab=checkout')); ?>">Maksājumu iestatījumi</a> · <a href="<?php echo esc_url(admin_url('admin.php?page=wc-settings&tab=shipping')); ?>">Piegādes zonas, metodes un cenas</a></p>
+            <table class="form-table" role="presentation">
+                <?php wpbbshop_theme_settings_field('footer_payment_methods', 'Maksājumu nozīmītes kājenē', 'textarea', 'Norādi veikalā pieejamos maksājumu veidus. Atdali ierakstus ar komatiem vai jaunām rindām.'); ?>
+                <?php wpbbshop_theme_settings_field('footer_delivery_partners', 'Piegādes partneru nozīmītes kājenē', 'textarea', 'Atdali partneru nosaukumus ar komatiem vai jaunām rindām.'); ?>
                 <?php wpbbshop_theme_settings_field('locker_locations_unisend', 'Unisend locker locations', 'textarea', 'Optional: one exact locker per line. Customers can select these at checkout.'); ?>
                 <?php wpbbshop_theme_settings_field('locker_locations_latvijas_pasts', 'Latvijas Pasts locker locations', 'textarea', 'Optional: one exact locker per line. Customers can select these at checkout.'); ?>
             </table>

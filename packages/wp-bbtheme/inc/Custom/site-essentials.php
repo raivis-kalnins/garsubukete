@@ -195,6 +195,9 @@ function wp_theme_pwa_scope() {
     $path = (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH );
     return trailingslashit( $path ?: '/' );
 }
+function wp_theme_pwa_enabled() {
+    return (bool) apply_filters( 'wp_theme_pwa_enabled', wp_theme_site_essentials_enabled() );
+}
 function wp_theme_project_theme_color() {
     $colors = array(
         'wp-bbtheme-child-business'          => '#5B5CF0',
@@ -242,7 +245,7 @@ function wp_theme_pwa_icon_url( $size = 192 ) {
     return get_template_directory_uri() . '/assets/img/logo.png';
 }
 function wp_theme_pwa_serve_endpoint() {
-    if ( ! wp_theme_site_essentials_enabled() ) return;
+    if ( ! wp_theme_pwa_enabled() ) return;
     $endpoint = isset( $_GET['wpbb-pwa'] ) ? sanitize_key( wp_unslash( $_GET['wpbb-pwa'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
     if ( ! $endpoint ) return;
     nocache_headers(); status_header( 200 ); header( 'X-Content-Type-Options: nosniff' );
@@ -272,7 +275,7 @@ function wp_theme_pwa_serve_endpoint() {
     status_header( 404 ); header( 'Content-Type: text/plain; charset=utf-8' ); echo 'Not found'; exit;
 }
 add_action( 'template_redirect', 'wp_theme_pwa_serve_endpoint', 0 );
-add_filter( 'redirect_canonical', function( $url ) { return wp_theme_site_essentials_enabled() && isset( $_GET['wpbb-pwa'] ) ? false : $url; } ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+add_filter( 'redirect_canonical', function( $url ) { return wp_theme_pwa_enabled() && isset( $_GET['wpbb-pwa'] ) ? false : $url; } ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
 function wp_theme_cookie_consent_head() {
     if ( ! wp_theme_site_essentials_enabled() ) return;
@@ -284,7 +287,7 @@ function wp_theme_cookie_consent_head() {
 add_action( 'wp_head', 'wp_theme_cookie_consent_head', 1 );
 
 function wp_theme_pwa_head() {
-    if ( ! wp_theme_site_essentials_enabled() ) return;
+    if ( ! wp_theme_pwa_enabled() ) return;
     if ( is_admin() || is_feed() ) return;
     $theme_color = wp_theme_project_theme_color();
     echo '<link rel="manifest" href="' . esc_url( wp_theme_pwa_endpoint_url( 'manifest' ) ) . '">' . "\n";

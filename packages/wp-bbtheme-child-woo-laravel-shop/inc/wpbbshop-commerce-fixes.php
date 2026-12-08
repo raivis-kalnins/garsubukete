@@ -355,122 +355,109 @@ function wpbbshop_package_allows_parcel($package = array()) {
 }
 
 add_action('woocommerce_shipping_init', function() {
-    if (!class_exists('WC_Shipping_Method')) { return; }
+    if (!class_exists('WC_Shipping_Method') || class_exists('WC_Shipping_Wpbbshop_Method')) { return; }
 
-    if (!class_exists('WC_Shipping_Wpbbshop_Pickup')) {
-        class WC_Shipping_Wpbbshop_Pickup extends WC_Shipping_Method {
-            public function __construct($instance_id = 0) {
-                $this->id = 'wpbbshop_pickup';
-                $this->instance_id = absint($instance_id);
-                $this->method_title = 'Saņemšana pēc vienošanās';
-                $this->method_description = 'Saņemšanas vietu un laiku saskaņo ar Garšu buķete pēc pasūtījuma.';
-                $this->supports = array('shipping-zones','instance-settings');
-                $this->enabled = 'yes';
-                $this->title = 'Saņemšana pēc vienošanās';
+    abstract class WC_Shipping_Wpbbshop_Method extends WC_Shipping_Method {
+        protected function configure($id, $instance_id, $title, $description, $cost = null) {
+            $this->id = $id;
+            $this->instance_id = absint($instance_id);
+            $this->method_title = $title;
+            $this->method_description = $description;
+            $this->supports = array('shipping-zones', 'instance-settings', 'instance-settings-modal');
+            $this->instance_form_fields = array(
+                'title' => array('title' => 'Nosaukums pircējam', 'type' => 'text', 'default' => $title),
+            );
+
+            if ($cost !== null) {
+                $this->instance_form_fields['cost'] = array(
+                    'title' => sprintf('Piegādes cena (%s)', get_woocommerce_currency()),
+                    'type' => 'price',
+                    'default' => $cost,
+                    'description' => 'Fiksēta maksa par sūtījumu. Ievadi 0 bezmaksas piegādei.',
+                    'desc_tip' => true,
+                );
             }
-            public function calculate_shipping($package = array()) {
-                $this->add_rate(array(
-                    'id'=>$this->get_rate_id(),
-                    'label'=>'Saņemšana pēc vienošanās — Bezmaksas',
-                    'cost'=>0,
-                    'package'=>$package,
-                ));
+
+            $this->title = $this->instance_id ? $this->get_instance_option('title', $title) : $title;
+            add_action('woocommerce_update_options_shipping_' . $this->id, array($this, 'process_admin_options'));
+        }
+
+        public function validate_cost_field($key, $value) {
+            $cost = wc_format_decimal($value);
+            if ($cost === '' || !is_numeric($cost) || (float) $cost < 0) {
+                throw new Exception('Ievadi derīgu piegādes cenu, kas nav mazāka par 0.');
+            }
+            return $cost;
+        }
+
+        protected function add_delivery_rate($package, $suffix = '', $meta_data = array()) {
+            $cost = isset($this->instance_form_fields['cost']) ? (float) $this->get_instance_option('cost') : 0;
+            $this->add_rate(array(
+                'id' => $this->get_rate_id(),
+                'label' => $this->title . $suffix,
+                'cost' => $cost,
+                'package' => $package,
+                'meta_data' => $meta_data,
+            ));
+        }
+    }
+
+    class WC_Shipping_Wpbbshop_Pickup extends WC_Shipping_Wpbbshop_Method {
+        public function __construct($instance_id = 0) {
+            $this->configure('wpbbshop_pickup', $instance_id, 'Saņemšana pēc vienošanās', 'Saņemšanas vietu un laiku saskaņo ar Garšu buķete pēc pasūtījuma.');
+        }
+
+        public function calculate_shipping($package = array()) {
+            $this->add_delivery_rate($package, garsu_bukete_text(' — Bezmaksas', ' — Free', ' — Бесплатно'));
+        }
+    }
+
+    abstract class WC_Shipping_Wpbbshop_Parcel extends WC_Shipping_Wpbbshop_Method {
+        public function calculate_shipping($package = array()) {
+            if (wpbbshop_package_allows_parcel($package)) {
+                $this->add_delivery_rate($package);
             }
         }
     }
 
-    if (!class_exists('WC_Shipping_Wpbbshop_Omniva')) {
-        class WC_Shipping_Wpbbshop_Omniva extends WC_Shipping_Method {
-            public function __construct($instance_id = 0) {
-                $this->id = 'wpbbshop_omniva';
-                $this->instance_id = absint($instance_id);
-                $this->method_title = 'Omniva pakomāts';
-                $this->method_description = 'Omniva pakomāta piegāde Latvijā.';
-                $this->supports = array('shipping-zones','instance-settings');
-                $this->enabled = 'yes';
-                $this->title = 'Omniva pakomāts';
-            }
-            public function calculate_shipping($package = array()) {
-                if (!wpbbshop_package_allows_parcel($package)) { return; }
-                $this->add_rate(array('id'=>$this->get_rate_id(),'label'=>'Omniva pakomāts','cost'=>3.90,'package'=>$package));
+    class WC_Shipping_Wpbbshop_Omniva extends WC_Shipping_Wpbbshop_Parcel {
+        public function __construct($instance_id = 0) {
+            $this->configure('wpbbshop_omniva', $instance_id, 'Omniva pakomāts', 'Omniva pakomāta piegāde Latvijā.', '3.90');
+        }
+    }
+
+    class WC_Shipping_Wpbbshop_Unisend_Parcel extends WC_Shipping_Wpbbshop_Parcel {
+        public function __construct($instance_id = 0) {
+            $this->configure('wpbbshop_unisend_parcel', $instance_id, 'Unisend pakomāts', 'Unisend pakomāta piegāde Latvijā.', '3.90');
+        }
+    }
+
+    class WC_Shipping_Wpbbshop_Latvijas_Pasts extends WC_Shipping_Wpbbshop_Parcel {
+        public function __construct($instance_id = 0) {
+            $this->configure('wpbbshop_latvijas_pasts', $instance_id, 'Latvijas Pasts pakomāts', 'Latvijas Pasta pakomāta piegāde Latvijā.', '3.90');
+        }
+    }
+
+    class WC_Shipping_Wpbbshop_Unisend_Courier extends WC_Shipping_Wpbbshop_Method {
+        public function __construct($instance_id = 0) {
+            $this->configure('wpbbshop_unisend_courier', $instance_id, 'UNISEND Kurjers (līdz 30 kg)', 'UNISEND kurjera piegāde sūtījumiem līdz 30 kg.', '10.00');
+        }
+
+        public function calculate_shipping($package = array()) {
+            if (!wpbbshop_package_requires_quote($package)) {
+                $this->add_delivery_rate($package);
             }
         }
     }
 
-    if (!class_exists('WC_Shipping_Wpbbshop_Unisend_Parcel')) {
-        class WC_Shipping_Wpbbshop_Unisend_Parcel extends WC_Shipping_Method {
-            public function __construct($instance_id = 0) {
-                $this->id = 'wpbbshop_unisend_parcel';
-                $this->instance_id = absint($instance_id);
-                $this->method_title = 'Unisend pakomāts';
-                $this->method_description = 'Unisend pakomāta piegāde Latvijā.';
-                $this->supports = array('shipping-zones','instance-settings');
-                $this->enabled = 'yes';
-                $this->title = 'Unisend pakomāts';
-            }
-            public function calculate_shipping($package = array()) {
-                if (!wpbbshop_package_allows_parcel($package)) { return; }
-                $this->add_rate(array('id'=>$this->get_rate_id(),'label'=>'Unisend pakomāts','cost'=>3.90,'package'=>$package));
-            }
+    class WC_Shipping_Wpbbshop_Oversize_Courier extends WC_Shipping_Wpbbshop_Method {
+        public function __construct($instance_id = 0) {
+            $this->configure('wpbbshop_oversize_courier', $instance_id, 'Lielgabarīta piegāde', 'Lielgabarīta piegādes izmaksas saskaņo atsevišķi.');
         }
-    }
 
-    if (!class_exists('WC_Shipping_Wpbbshop_Latvijas_Pasts')) {
-        class WC_Shipping_Wpbbshop_Latvijas_Pasts extends WC_Shipping_Method {
-            public function __construct($instance_id = 0) {
-                $this->id = 'wpbbshop_latvijas_pasts';
-                $this->instance_id = absint($instance_id);
-                $this->method_title = 'Latvijas Pasts pakomāts';
-                $this->method_description = 'Latvijas Pasta pakomāta piegāde Latvijā.';
-                $this->supports = array('shipping-zones','instance-settings');
-                $this->enabled = 'yes';
-                $this->title = 'Latvijas Pasts pakomāts';
-            }
-            public function calculate_shipping($package = array()) {
-                if (!wpbbshop_package_allows_parcel($package)) { return; }
-                $this->add_rate(array('id'=>$this->get_rate_id(),'label'=>'Latvijas Pasts pakomāts','cost'=>3.90,'package'=>$package));
-            }
-        }
-    }
-
-    if (!class_exists('WC_Shipping_Wpbbshop_Unisend_Courier')) {
-        class WC_Shipping_Wpbbshop_Unisend_Courier extends WC_Shipping_Method {
-            public function __construct($instance_id = 0) {
-                $this->id = 'wpbbshop_unisend_courier';
-                $this->instance_id = absint($instance_id);
-                $this->method_title = 'UNISEND Kurjers';
-                $this->method_description = 'UNISEND kurjera piegāde sūtījumiem līdz 30 kg.';
-                $this->supports = array('shipping-zones','instance-settings');
-                $this->enabled = 'yes';
-                $this->title = 'UNISEND Kurjers';
-            }
-            public function calculate_shipping($package = array()) {
-                if (wpbbshop_package_requires_quote($package)) { return; }
-                $this->add_rate(array('id'=>$this->get_rate_id(),'label'=>'UNISEND Kurjers (līdz 30 kg)','cost'=>10.00,'package'=>$package));
-            }
-        }
-    }
-
-    if (!class_exists('WC_Shipping_Wpbbshop_Oversize_Courier')) {
-        class WC_Shipping_Wpbbshop_Oversize_Courier extends WC_Shipping_Method {
-            public function __construct($instance_id = 0) {
-                $this->id = 'wpbbshop_oversize_courier';
-                $this->instance_id = absint($instance_id);
-                $this->method_title = 'Lielgabarīta piegāde';
-                $this->method_description = 'Lielgabarīta piegāde; izmaksas tiek saskaņotas atsevišķi.';
-                $this->supports = array('shipping-zones','instance-settings');
-                $this->enabled = 'yes';
-                $this->title = 'Lielgabarīta piegāde';
-            }
-            public function calculate_shipping($package = array()) {
-                if (!wpbbshop_package_requires_quote($package)) { return; }
-                $this->add_rate(array(
-                    'id'=>$this->get_rate_id(),
-                    'label'=>'Lielgabarīta piegāde (izmaksas atkarīgas no piegādes vietas) — Pēc vienošanās',
-                    'cost'=>0,
-                    'package'=>$package,
-                    'meta_data'=>array('wpbbshop_quote'=>'yes'),
-                ));
+        public function calculate_shipping($package = array()) {
+            if (wpbbshop_package_requires_quote($package)) {
+                $this->add_delivery_rate($package, garsu_bukete_text(' — Pēc vienošanās', ' — By arrangement', ' — По согласованию'), array('wpbbshop_quote' => 'yes'));
             }
         }
     }
@@ -611,7 +598,7 @@ function wpbbshop_ensure_shipping_zone_methods() {
 
     $wanted = array('wpbbshop_pickup','wpbbshop_omniva','wpbbshop_unisend_parcel','wpbbshop_latvijas_pasts','wpbbshop_unisend_courier','wpbbshop_oversize_courier');
     $present = array();
-    foreach ((array)$zone->get_shipping_methods(true) as $method) {
+    foreach ((array)$zone->get_shipping_methods(false) as $method) {
         if (!isset($method->id)) { continue; }
         if (in_array($method->id, array('wpbbshop_parcel','wpbbshop_courier'), true) && !empty($method->instance_id)) {
             if (method_exists($zone, 'delete_shipping_method')) { $zone->delete_shipping_method((int)$method->instance_id); }
@@ -628,37 +615,6 @@ function wpbbshop_ensure_shipping_zone_methods() {
 }
 add_action('admin_init', 'wpbbshop_ensure_shipping_zone_methods', 70);
 add_action('after_switch_theme', 'wpbbshop_ensure_shipping_zone_methods', 70);
-
-/** Remove duplicate WooCommerce defaults and keep the client-requested delivery order. */
-add_filter('woocommerce_package_rates', function($rates) {
-    $order = array(
-        'wpbbshop_pickup'=>10,
-        'wpbbshop_omniva'=>20,
-        'wpbbshop_unisend_parcel'=>30,
-        'wpbbshop_latvijas_pasts'=>40,
-        'wpbbshop_unisend_courier'=>50,
-        'wpbbshop_oversize_courier'=>60,
-        'wpbbshop_parcel'=>90,
-        'wpbbshop_courier'=>91,
-    );
-    $new_method_ids = array('wpbbshop_pickup','wpbbshop_omniva','wpbbshop_unisend_parcel','wpbbshop_latvijas_pasts','wpbbshop_unisend_courier','wpbbshop_oversize_courier');
-    $has_wpbbshop = false;
-    foreach ($rates as $rate) {
-        if (in_array($rate->method_id, $new_method_ids, true)) { $has_wpbbshop = true; break; }
-    }
-    if ($has_wpbbshop) {
-        foreach ($rates as $key => $rate) {
-            if (in_array($rate->method_id, array('flat_rate','free_shipping','local_pickup','wpbbshop_parcel','wpbbshop_courier'), true)) { unset($rates[$key]); }
-        }
-    }
-    uasort($rates, function($a, $b) use ($order) {
-        $a_order = isset($order[$a->method_id]) ? $order[$a->method_id] : 999;
-        $b_order = isset($order[$b->method_id]) ? $order[$b->method_id] : 999;
-        if ($a_order === $b_order) { return 0; }
-        return $a_order < $b_order ? -1 : 1;
-    });
-    return $rates;
-}, 100);
 
 add_action('woocommerce_product_options_shipping', function() {
     woocommerce_wp_checkbox(array('id'=>'_wpbbshop_no_parcel','label'=>'Nevar sūtīt ar pakomātu','description'=>'Atzīmē lielām vai nestandarta precēm.'));
@@ -754,13 +710,13 @@ add_action('woocommerce_after_checkout_billing_form', function($checkout) {
         'custom_attributes'=>array('list'=>'wpbbshop-locker-options','autocomplete'=>'off'),
         'placeholder'=>'Sāc rakstīt vai izvēlies no saraksta'
     ), $checkout->get_value('wpbbshop_locker_location'));
-    echo '<datalist id="wpbbshop-locker-options"></datalist><p class="wpbbshop-field-help">Pakomāta piegāde: 3,90 €. Izvēlies konkrēto pakomātu; ja saraksts nav ielādēts, ieraksti precīzu pakomāta nosaukumu un adresi.</p></div>';
+    echo '<datalist id="wpbbshop-locker-options"></datalist><p class="wpbbshop-field-help">Izvēlies konkrēto pakomātu; ja saraksts nav ielādēts, ieraksti precīzu pakomāta nosaukumu un adresi.</p></div>';
 
     echo '<div class="wpbbshop-courier-fields">';
     woocommerce_form_field('wpbbshop_delivery_address', array('type'=>'text','label'=>'Piegādes adrese','required'=>false,'class'=>array('form-row-wide'),'placeholder'=>'Iela, mājas numurs, dzīvoklis'), $checkout->get_value('wpbbshop_delivery_address'));
     woocommerce_form_field('wpbbshop_delivery_city', array('type'=>'text','label'=>'Pilsēta / apdzīvota vieta','required'=>false,'class'=>array('form-row-first')), $checkout->get_value('wpbbshop_delivery_city'));
     woocommerce_form_field('wpbbshop_delivery_postcode', array('type'=>'text','label'=>'Pasta indekss','required'=>false,'class'=>array('form-row-last'),'placeholder'=>'LV-5001'), $checkout->get_value('wpbbshop_delivery_postcode'));
-    echo '<p class="wpbbshop-field-help wpbbshop-courier-help">UNISEND kurjers līdz 30 kg: 10,00 €. Lielgabarīta precēm piegādes cenu saskaņo ar Garšu buķete atsevišķi.</p></div>';
+    echo '<p class="wpbbshop-field-help wpbbshop-courier-help">Piegādes maksa redzama pasūtījuma kopsavilkumā. Lielgabarīta piegādes cenu saskaņo ar Garšu buķete.</p></div>';
     echo '</section>';
 });
 
@@ -843,14 +799,6 @@ add_action('wp_enqueue_scripts', function() {
 }, 30);
 
 
-/**
- * Garšu buķete payment methods.
- *
- * Cash and invoice/bank-transfer use WooCommerce's native COD/BACS gateways.
- * Online banking is supplied by the official EveryPay WooCommerce extension;
- * credentials intentionally stay in the plugin/WordPress settings and are never
- * stored in the theme.
- */
 function wpbbshop_current_shipping_method() {
     if (!empty($_POST['shipping_method']) && is_array($_POST['shipping_method'])) {
         return wc_clean(reset($_POST['shipping_method']));
@@ -869,104 +817,46 @@ function wpbbshop_current_shipping_method() {
     return '';
 }
 
-function wpbbshop_gateway_is_everypay($gateway_id, $gateway = null) {
-    $haystack = strtolower((string)$gateway_id);
-    if (is_object($gateway)) {
-        $haystack .= ' ' . strtolower(get_class($gateway));
-        if (isset($gateway->method_title)) { $haystack .= ' ' . strtolower((string)$gateway->method_title); }
-        if (isset($gateway->title)) { $haystack .= ' ' . strtolower((string)$gateway->title); }
-    }
-    return strpos($haystack, 'everypay') !== false || strpos($haystack, 'every-pay') !== false;
-}
-
-/** Bootstrap the two native offline payment methods once; preserve account details and other existing settings. */
+/** Seed WooCommerce's pickup restriction without replacing saved titles, instructions or bank details. */
 function wpbbshop_ensure_native_payment_methods() {
     if (!current_user_can('manage_woocommerce') && !current_user_can('manage_options')) { return; }
-    $version = '2026-12-04-2';
+    $version = '2026-12-07-1';
     if (get_option('wpbbshop_payment_setup_version') === $version) { return; }
 
-    $cod = get_option('woocommerce_cod_settings', array());
-    if (!is_array($cod)) { $cod = array(); }
-    $cod['enabled'] = 'yes';
-    $cod['title'] = 'Skaidrā naudā, saņemot pasūtījumu';
-    $cod['description'] = 'Pieejams tikai, izvēloties saņemšanu pēc vienošanās.';
-    $cod['instructions'] = 'Apmaksa skaidrā naudā pasūtījuma saņemšanas brīdī.';
-    $cod['enable_for_methods'] = array();
+    $cod = (array) get_option('woocommerce_cod_settings', array());
+    $cod += array(
+        'enabled' => 'yes',
+        'title' => 'Skaidrā naudā, saņemot pasūtījumu',
+        'description' => 'Pieejams tikai, izvēloties saņemšanu pēc vienošanās.',
+        'instructions' => 'Apmaksa skaidrā naudā pasūtījuma saņemšanas brīdī.',
+        'enable_for_virtual' => 'no',
+    );
+    if (empty($cod['enable_for_methods'])) {
+        $cod['enable_for_methods'] = array('wpbbshop_pickup');
+    }
     update_option('woocommerce_cod_settings', $cod, false);
 
-    $bacs = get_option('woocommerce_bacs_settings', array());
-    if (!is_array($bacs)) { $bacs = array(); }
-    $bacs['enabled'] = 'yes';
-    $bacs['title'] = 'Bankas pārskaitījums';
-    $bacs['description'] = 'Apmaksa pēc rēķina saņemšanas. Maksājuma uzdevumā lūdzam norādīt rēķina numuru.';
-    $bacs['instructions'] = 'Pēc pasūtījuma saņemšanas Garšu buķete sagatavos rēķinu apmaksai.';
+    $bacs = (array) get_option('woocommerce_bacs_settings', array());
+    $bacs += array(
+        'enabled' => 'yes',
+        'title' => 'Bankas pārskaitījums',
+        'description' => 'Apmaksa pēc rēķina saņemšanas. Maksājuma uzdevumā lūdzam norādīt rēķina numuru.',
+        'instructions' => 'Pēc pasūtījuma saņemšanas Garšu buķete sagatavos rēķinu apmaksai.',
+    );
     update_option('woocommerce_bacs_settings', $bacs, false);
-
     update_option('wpbbshop_payment_setup_version', $version, false);
 }
 add_action('admin_init', 'wpbbshop_ensure_native_payment_methods', 75);
 add_action('after_switch_theme', 'wpbbshop_ensure_native_payment_methods', 75);
 
-add_filter('woocommerce_gateway_title', function($title, $gateway_id) {
-    if ($gateway_id === 'cod') {
-        return 'Skaidrā naudā, saņemot pasūtījumu';
-    }
-    if ($gateway_id === 'bacs') { return 'Bankas pārskaitījums'; }
-    if (wpbbshop_gateway_is_everypay($gateway_id)) { return 'Tiešsaistē ar internetbanku'; }
-    return $title;
-}, 50, 2);
-
-add_filter('woocommerce_gateway_description', function($description, $gateway_id) {
-    if ($gateway_id === 'cod') {
-        return 'Pieejams tikai, izvēloties saņemšanu pēc vienošanās.';
-    }
-    if ($gateway_id === 'bacs') {
-        return 'Apmaksa pēc rēķina saņemšanas; maksājuma uzdevumā lūdzam norādīt rēķina numuru.';
-    }
-    if (wpbbshop_gateway_is_everypay($gateway_id)) {
-        return 'Drošs tiešsaistes maksājums ar EveryPay / Swedbank maksājumu vārteju.';
-    }
-    return $description;
-}, 50, 2);
-
-/** Cash is valid only for warehouse pickup; put payment methods in the client-requested order. */
+// Keep the previous pickup restriction until the administrator's WooCommerce settings are migrated.
 add_filter('woocommerce_available_payment_gateways', function($gateways) {
-    if (!is_array($gateways) || empty($gateways)) { return $gateways; }
-
-    $shipping = wpbbshop_shipping_method_base_id(wpbbshop_current_shipping_method());
-    if (isset($gateways['cod']) && $shipping !== 'wpbbshop_pickup') { unset($gateways['cod']); }
-
-    $rank = array();
-    foreach ($gateways as $id => $gateway) {
-        if ($id === 'cod') { $rank[$id] = 10; }
-        elseif ($id === 'bacs') { $rank[$id] = 20; }
-        elseif (wpbbshop_gateway_is_everypay($id, $gateway)) { $rank[$id] = 30; }
-        else { $rank[$id] = 100; }
+    if (isset($gateways['cod']) && get_option('wpbbshop_payment_setup_version') !== '2026-12-07-1' &&
+        wpbbshop_shipping_method_base_id(wpbbshop_current_shipping_method()) !== 'wpbbshop_pickup') {
+        unset($gateways['cod']);
     }
-    uasort($gateways, function($a, $b) use ($rank) {
-        $a_id = isset($a->id) ? $a->id : '';
-        $b_id = isset($b->id) ? $b->id : '';
-        $a_rank = isset($rank[$a_id]) ? $rank[$a_id] : 100;
-        $b_rank = isset($rank[$b_id]) ? $rank[$b_id] : 100;
-        if ($a_rank === $b_rank) { return 0; }
-        return $a_rank < $b_rank ? -1 : 1;
-    });
     return $gateways;
 }, 50);
-
-/** Show a targeted setup reminder only on WooCommerce payment settings when EveryPay is not installed/active. */
-add_action('admin_notices', function() {
-    if (!current_user_can('manage_woocommerce') && !current_user_can('manage_options')) { return; }
-    if (empty($_GET['page']) || $_GET['page'] !== 'wc-settings') { return; }
-    $tab = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : '';
-    if ($tab !== 'checkout' && $tab !== 'payment-gateways') { return; }
-    if (!function_exists('WC') || !WC()->payment_gateways()) { return; }
-
-    foreach ((array)WC()->payment_gateways()->payment_gateways() as $id => $gateway) {
-        if (wpbbshop_gateway_is_everypay($id, $gateway)) { return; }
-    }
-    echo '<div class="notice notice-warning"><p><strong>Garšu buķete — tiešsaistes maksājumi:</strong> instalē un aktivizē oficiālo EveryPay WooCommerce spraudni, pēc tam ievadi TEST/LIVE API username, API secret un processing account no EveryPay Merchant Portal. Portāla pieslēgšanās paroli tēmā neievada. <a href="https://support.every-pay.com/lv/articles/13784439-woocommerce-extension" target="_blank" rel="noopener noreferrer">EveryPay WooCommerce instrukcija</a>.</p></div>';
-});
 
 /* Keep WooCommerce's no-gateway state readable and in Latvian. Gateway activation remains an admin/payment-provider setting. */
 add_filter('woocommerce_no_available_payment_methods_message', function($message) {

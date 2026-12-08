@@ -39,11 +39,10 @@ final class WPBB_Form_Handler {
     }
 
     private function verify_captcha_request() {
-        $provider = isset($_POST['wpbb_captcha_provider']) ? sanitize_key(wp_unslash($_POST['wpbb_captcha_provider'])) : '';
+        $provider = wpbb_form_captcha_provider();
 
         if ($provider === 'hcaptcha') {
-            if (!wpbb_get_option('hcaptcha_enabled', 0)) return true;
-            $token = isset($_POST['h-captcha-response']) ? sanitize_text_field(wp_unslash($_POST['h-captcha-response'])) : '';
+            $token = isset($_POST['h-captcha-response']) && is_string($_POST['h-captcha-response']) ? wp_unslash($_POST['h-captcha-response']) : '';
             if (function_exists('wpbb_verify_hcaptcha_token')) {
                 return wpbb_verify_hcaptcha_token($token, $_SERVER['REMOTE_ADDR'] ?? '');
             }
@@ -51,9 +50,8 @@ final class WPBB_Form_Handler {
         }
 
         if ($provider === 'recaptcha') {
-            if (!wpbb_get_option('recaptcha_enabled', 0)) return true;
             $secret = sanitize_text_field(wpbb_get_option('recaptcha_secret_key', ''));
-            $token = isset($_POST['g-recaptcha-response']) ? sanitize_text_field(wp_unslash($_POST['g-recaptcha-response'])) : '';
+            $token = isset($_POST['g-recaptcha-response']) && is_string($_POST['g-recaptcha-response']) ? sanitize_text_field(wp_unslash($_POST['g-recaptcha-response'])) : '';
             if (!$secret) return new WP_Error('wpbb_recaptcha_missing_secret', __('reCAPTCHA secret key is missing in WP BBuilder settings.', 'wp-bbuilder'));
             if (!$token) return new WP_Error('wpbb_recaptcha_missing_token', __('Please complete the reCAPTCHA challenge.', 'wp-bbuilder'));
             $response = wp_remote_post('https://www.google.com/recaptcha/api/siteverify', ['timeout' => 12, 'body' => ['secret' => $secret, 'response' => $token, 'remoteip' => $_SERVER['REMOTE_ADDR'] ?? '']]);

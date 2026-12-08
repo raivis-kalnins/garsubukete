@@ -7,7 +7,8 @@ function garsu_bukete_asset(string $name): string {
 }
 
 function garsu_bukete_option(string $key, string $default = ''): string {
-    return (string) (function_exists('wpbbshop_get_theme_option') ? wpbbshop_get_theme_option('gb_' . $key, $default) : $default);
+    $value = (string) (function_exists('wpbbshop_get_theme_option') ? wpbbshop_get_theme_option('gb_' . $key, $default) : $default);
+    return trim($value) !== '' ? $value : $default;
 }
 
 function garsu_bukete_text(string $lv, string $en, string $ru, string $option = '', ?string $language = null): string {
@@ -39,6 +40,14 @@ function garsu_bukete_two_tone_heading(string $title): string {
         return esc_html($title);
     }
     return '<span class="gb-heading-prefix">' . esc_html($words[0]) . '</span> ' . esc_html($words[1]);
+}
+
+function garsu_bukete_hero_heading(string $title): string {
+    $words = preg_split('/\s+/u', trim($title), 2);
+    if (!$words || count($words) < 2) {
+        return esc_html($title);
+    }
+    return '<span class="gb-heading-prefix">' . esc_html($words[0]) . '</span><br><span class="gb-heading-accent">' . esc_html($words[1]) . '</span>';
 }
 
 function garsu_bukete_home_url(): string {
@@ -306,6 +315,8 @@ require_once __DIR__ . '/garsu-bukete-news.php';
 require_once __DIR__ . '/garsu-bukete-home-blocks.php';
 require_once __DIR__ . '/garsu-bukete-contact-blocks.php';
 require_once __DIR__ . '/garsu-bukete-quotes.php';
+require_once __DIR__ . '/garsu-bukete-signup.php';
+require_once __DIR__ . '/garsu-bukete-install.php';
 
 function garsu_bukete_home(): string {
     $page = get_queried_object();
@@ -319,18 +330,41 @@ function garsu_bukete_home(): string {
     return do_shortcode(do_blocks(garsu_bukete_home_blocks()));
 }
 
+function garsu_bukete_footer_badges(string $option, string $heading): void {
+    $labels = array_unique(array_filter(array_map('trim', preg_split('/[,\r\n]+/', wpbbshop_get_theme_option($option)))));
+    if (!$labels) {
+        return;
+    }
+    ?>
+    <div class="gb-footer-methods">
+        <strong><?php echo esc_html($heading); ?></strong>
+        <ul class="gb-footer-method-badges">
+            <?php foreach ($labels as $label) : ?>
+                <li><?php echo esc_html(match ($label) {
+                    'Bank transfer' => garsu_bukete_text('Bankas pārskaitījums', 'Bank transfer', 'Банковский перевод'),
+                    'Cash on pickup' => garsu_bukete_text('Skaidrā naudā saņemot', 'Cash on pickup', 'Наличными при получении'),
+                    'Courier', 'Kurjers' => garsu_bukete_text('Kurjers', 'Courier', 'Курьер'),
+                    default => $label,
+                }); ?></li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+    <?php
+}
+
 function garsu_bukete_footer(): string {
     $details = [
-        'registration_number' => garsu_bukete_option('registration_number'),
-        'vat_number' => garsu_bukete_option('vat_number'),
-        'bank_details' => garsu_bukete_option('bank_details'),
-        'legal_address' => garsu_bukete_option('legal_address'),
-        'manufacturer_address' => garsu_bukete_option('manufacturer_address'),
+        'registration_number' => garsu_bukete_option('registration_number', '40203002684'),
+        'vat_number' => garsu_bukete_option('vat_number', 'LV40203002684'),
+        'bank_details' => garsu_bukete_option('bank_details', "Banka: AS Swedbank\nSWIFT/BIC: HABALV22"),
+        'legal_address' => garsu_bukete_option('legal_address', 'Ķemeru iela 1A, Jūrmala, LV-2015, Latvija'),
+        'manufacturer_address' => garsu_bukete_option('manufacturer_address', 'Ķemeru iela 1A, Jūrmala, LV-2015, Latvija'),
         'contact_persons' => garsu_bukete_option('contact_persons'),
         'damme_hours' => garsu_bukete_option('store_3_hours'),
     ];
     $footer_socials = function_exists('wpbbshop_footer_socials_html') ? wpbbshop_footer_socials_html() : '';
-    $comparison_badges = function_exists('wpbbshop_compare_badges_html') ? wpbbshop_compare_badges_html() : '';
+    $comparison_badges = function_exists('wpbbshop_compare_badges') ? wpbbshop_compare_badges() : [];
+    $newsletter_form = garsu_bukete_newsletter_form();
     $comparison_feeds = [
         'kurpirkt' => 'KurPirkt XML',
         'salidzini' => 'Salidzini XML',
@@ -339,7 +373,16 @@ function garsu_bukete_footer(): string {
     <footer class="gb-footer">
         <div class="gb-wrap gb-footer-row">
             <a class="gb-logo" href="<?php echo esc_url(garsu_bukete_home_url()); ?>"><?php echo garsu_bukete_logo(); ?></a>
-            <div class="gb-footer-brand"><strong><?php echo esc_html(garsu_bukete_option('company_name', 'Garšu buķete SIA')); ?></strong><p><?php echo esc_html(garsu_bukete_text('Garšvielu maisījumu ražošana un tirdzniecība, austrumu saldumi un Basmati 1121 gargraudu rīsi.', 'Spice-blend production and sales, oriental sweets, and Basmati 1121 extra-long-grain rice.', 'Производство и продажа смесей специй, восточные сладости и длиннозёрный рис басмати 1121.', 'footer_text')); ?></p><?php if ($footer_socials) : ?><div class="gb-footer-socials" aria-label="<?php echo esc_attr(garsu_bukete_text('Sociālie tīkli', 'Social media', 'Социальные сети')); ?>"><?php echo $footer_socials; ?></div><?php endif; ?></div>
+            <div class="gb-footer-brand">
+                <strong><?php echo esc_html(garsu_bukete_option('company_name', 'Garšu buķete SIA')); ?></strong>
+                <p><?php echo esc_html(garsu_bukete_text('Garšvielas, maisījumi, tēja un gardumi.', 'Spices, blends, tea and delicacies.', 'Специи, смеси, чай и лакомства.', 'footer_text')); ?></p>
+                <?php if ($details['legal_address']) : ?>
+                    <dl class="gb-footer-brand-address">
+                        <div><dt><?php echo esc_html(garsu_bukete_text('Juridiskā adrese', 'Legal address', 'Юридический адрес')); ?></dt><dd><?php echo esc_html($details['legal_address']); ?></dd></div>
+                    </dl>
+                <?php endif; ?>
+                <?php if ($footer_socials) : ?><div class="gb-footer-socials" aria-label="<?php echo esc_attr(garsu_bukete_text('Sociālie tīkli', 'Social media', 'Социальные сети')); ?>"><?php echo $footer_socials; ?></div><?php endif; ?>
+            </div>
             <div class="gb-footer-contact">
                 <strong><?php echo esc_html(garsu_bukete_text('Kontakti', 'Contact', 'Контакты')); ?></strong>
                 <?php if (garsu_bukete_option('wholesale_address')) : ?><p><?php echo esc_html(garsu_bukete_option('wholesale_address')); ?></p><?php endif; ?>
@@ -348,16 +391,21 @@ function garsu_bukete_footer(): string {
             </div>
             <div class="gb-footer-legal">
                 <strong><?php echo esc_html(garsu_bukete_text('Uzņēmuma rekvizīti', 'Company details', 'Реквизиты компании')); ?></strong>
-                <?php if ($details['manufacturer_address']) : ?><p><?php echo esc_html(garsu_bukete_text('Ražotāja / kontaktadrese', 'Manufacturer / contact address', 'Адрес производителя / для связи')); ?>: <?php echo esc_html($details['manufacturer_address']); ?></p><?php endif; ?>
-                <?php if ($details['contact_persons']) : ?><p><?php echo esc_html(garsu_bukete_text('Kontaktpersonas', 'Contact persons', 'Контактные лица')); ?>: <?php echo nl2br(esc_html($details['contact_persons'])); ?></p><?php endif; ?>
-                <?php if ($details['damme_hours']) : ?><p><?php echo esc_html(garsu_bukete_option('store_3_name', 'T/C Damme')); ?> — <?php echo esc_html(garsu_bukete_text('darba laiks', 'opening hours', 'часы работы')); ?>: <?php echo esc_html($details['damme_hours']); ?></p><?php endif; ?>
-                <?php if ($details['legal_address']) : ?><p><?php echo esc_html(garsu_bukete_text('Juridiskā adrese', 'Legal address', 'Юридический адрес')); ?>: <?php echo esc_html($details['legal_address']); ?></p><?php endif; ?>
-                <?php if ($details['registration_number']) : ?><p><?php echo esc_html(garsu_bukete_text('Reģistrācijas Nr.', 'Registration No.', 'Регистрационный №')); ?>: <?php echo esc_html($details['registration_number']); ?></p><?php endif; ?>
-                <?php if ($details['vat_number']) : ?><p><?php echo esc_html(garsu_bukete_text('PVN Nr.', 'VAT No.', 'НДС №')); ?>: <?php echo esc_html($details['vat_number']); ?></p><?php endif; ?>
-                <?php if ($details['bank_details']) : ?><p><?php echo nl2br(esc_html($details['bank_details'])); ?></p><?php endif; ?>
+                <dl class="gb-footer-legal-list">
+                    <?php if ($details['registration_number']) : ?><div><dt><?php echo esc_html(garsu_bukete_text('Reģistrācijas Nr.', 'Registration No.', 'Регистрационный №')); ?></dt><dd><?php echo esc_html($details['registration_number']); ?></dd></div><?php endif; ?>
+                    <?php if ($details['vat_number']) : ?><div><dt><?php echo esc_html(garsu_bukete_text('PVN Nr.', 'VAT No.', 'НДС №')); ?></dt><dd><?php echo esc_html($details['vat_number']); ?></dd></div><?php endif; ?>
+                    <?php if ($details['bank_details']) : ?><div><dt><?php echo esc_html(garsu_bukete_text('Bankas rekvizīti', 'Bank details', 'Банковские реквизиты')); ?></dt><dd><?php echo nl2br(esc_html($details['bank_details'])); ?></dd></div><?php endif; ?>
+                </dl>
             </div>
         </div>
         <div class="gb-wrap gb-footer-resources">
+            <?php if ($newsletter_form !== '') : ?>
+                <section class="gb-footer-newsletter" id="gb-newsletter" aria-labelledby="gb-newsletter-heading">
+                    <h2 id="gb-newsletter-heading"><?php echo esc_html(garsu_bukete_text('Jaunumi e-pastā', 'News by email', 'Новости по почте')); ?></h2>
+                    <p><?php echo esc_html(garsu_bukete_text('Saņemiet ziņas par jaunumiem sortimentā un garšvielu ceļvežus.', 'Get new product updates and spice guides.', 'Получайте новости об ассортименте и гиды по специям.')); ?></p>
+                    <?php echo $newsletter_form; ?>
+                </section>
+            <?php endif; ?>
             <div class="gb-footer-stores">
                 <strong><?php echo esc_html(garsu_bukete_text('Informācija', 'Information', 'Информация')); ?></strong>
                 <div class="gb-footer-links">
@@ -369,23 +417,51 @@ function garsu_bukete_footer(): string {
                     ]) : ''; ?>
                 </div>
             </div>
+            <?php garsu_bukete_install_controls(); ?>
             <div class="gb-footer-comparison">
                 <strong><?php echo esc_html(garsu_bukete_text('Cenu salīdzināšana', 'Price comparison', 'Сравнение цен')); ?></strong>
-                <?php if ($comparison_badges) : ?><div class="wpbbshop-compare-badges"><?php echo $comparison_badges; ?></div><?php endif; ?>
-                <div class="gb-footer-feed-links">
+                <div class="gb-footer-comparison-links">
                     <?php foreach ($comparison_feeds as $feed => $label) : ?>
-                        <?php if (!function_exists('wpbbshop_compare_feed_enabled') || wpbbshop_compare_feed_enabled($feed)) : ?>
-                            <a href="<?php echo esc_url(function_exists('wpbbshop_compare_feed_url') ? wpbbshop_compare_feed_url($feed) : home_url('/' . $feed . '.xml')); ?>"><?php echo esc_html($label); ?></a>
+                        <?php
+                        $badge = $comparison_badges[$feed] ?? '';
+                        $feed_enabled = !function_exists('wpbbshop_compare_feed_enabled') || wpbbshop_compare_feed_enabled($feed);
+                        ?>
+                        <?php if ($badge || $feed_enabled) : ?>
+                            <div class="gb-footer-comparison-partner">
+                                <?php echo $badge; ?>
+                                <?php if ($feed_enabled) : ?>
+                                    <a class="gb-footer-feed-link" href="<?php echo esc_url(function_exists('wpbbshop_compare_feed_url') ? wpbbshop_compare_feed_url($feed) : home_url('/' . $feed . '.xml')); ?>"><?php echo esc_html($label); ?></a>
+                                <?php endif; ?>
+                            </div>
                         <?php endif; ?>
                     <?php endforeach; ?>
                 </div>
             </div>
         </div>
-        <div class="gb-wrap gb-footer-bottom">© <?php echo esc_html(wp_date('Y')); ?> <?php echo esc_html(garsu_bukete_option('company_name', 'Garšu buķete SIA')); ?></div>
+        <div class="gb-wrap gb-footer-bottom">
+            <span>© <?php echo esc_html(wp_date('Y')); ?> <?php echo esc_html(garsu_bukete_option('company_name', 'Garšu buķete SIA')); ?></span>
+            <?php garsu_bukete_footer_badges('footer_payment_methods', garsu_bukete_text('Maksājumu metodes', 'Payment methods', 'Способы оплаты')); ?>
+            <?php garsu_bukete_footer_badges('footer_delivery_partners', garsu_bukete_text('Piegādes partneri', 'Delivery partners', 'Партнёры по доставке')); ?>
+        </div>
     </footer>
     <button class="llg-scroll-top gb-scroll-top" type="button" aria-label="<?php echo esc_attr(garsu_bukete_text('Uz lapas augšu', 'Back to top', 'Наверх')); ?>">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
+    <?php return ob_get_clean();
+}
+
+function garsu_bukete_contact_map(string $address, array $labels): string {
+    $label = implode(' / ', array_filter($labels));
+    $query = rawurlencode($address);
+    $map_label = garsu_bukete_text('Atvērt Google Maps', 'Open in Google Maps', 'Открыть в Google Картах');
+    $map_language = garsu_bukete_text('lv', 'en', 'ru');
+    ob_start(); ?>
+    <article class="gb-contact-map">
+        <h3><?php echo esc_html($label ?: $address); ?></h3>
+        <?php if ($label) : ?><p><?php echo esc_html($address); ?></p><?php endif; ?>
+        <iframe src="<?php echo esc_url('https://maps.google.com/maps?q=' . $query . '&hl=' . $map_language . '&output=embed'); ?>" title="<?php echo esc_attr('Google Maps — ' . $address); ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+        <a href="<?php echo esc_url('https://www.google.com/maps/search/?api=1&query=' . $query); ?>"><?php echo esc_html($map_label); ?> <span aria-hidden="true">↗</span></a>
+    </article>
     <?php return ob_get_clean();
 }
 
@@ -399,9 +475,10 @@ function garsu_bukete_business_details(): string {
             $stores[] = [$name, $address];
         }
     }
+    $manufacturer_address = trim(garsu_bukete_option('manufacturer_address'));
     $locations = array_merge($stores, [
         [garsu_bukete_text('Vairumtirdzniecība', 'Wholesale', 'Оптовая торговля'), garsu_bukete_option('wholesale_address')],
-        [garsu_bukete_text('Ražotāja adrese', 'Manufacturer location', 'Адрес производителя'), garsu_bukete_option('manufacturer_address')],
+        [garsu_bukete_text('Ražotāja adrese', 'Manufacturer location', 'Адрес производителя'), $manufacturer_address],
         [garsu_bukete_text('Juridiskā adrese', 'Legal address', 'Юридический адрес'), garsu_bukete_option('legal_address')],
     ]);
     $maps = [];
@@ -411,13 +488,12 @@ function garsu_bukete_business_details(): string {
             $maps[$address][] = $name;
         }
     }
-    $map_label = garsu_bukete_text('Atvērt Google Maps', 'Open in Google Maps', 'Открыть в Google Картах');
-    $map_language = garsu_bukete_text('lv', 'en', 'ru');
+    $manufacturer_labels = $maps[$manufacturer_address] ?? [];
+    unset($maps[$manufacturer_address]);
     ob_start(); ?>
     <section class="gb-business-details">
         <h2><?php echo esc_html(garsu_bukete_text('Garšu buķete SIA', 'Garšu buķete SIA', 'Garšu buķete SIA', 'company_name')); ?></h2>
         <?php if (garsu_bukete_option('wholesale_address')) : ?><p><strong><?php echo esc_html(garsu_bukete_text('Vairumtirdzniecības adrese', 'Wholesale address', 'Адрес оптовой торговли')); ?>:</strong> <?php echo esc_html(garsu_bukete_option('wholesale_address')); ?></p><?php endif; ?>
-        <?php if (garsu_bukete_option('manufacturer_address')) : ?><p><strong><?php echo esc_html(garsu_bukete_text('Ražotāja adrese', 'Manufacturer location', 'Адрес производителя')); ?>:</strong> <?php echo esc_html(garsu_bukete_option('manufacturer_address')); ?></p><?php endif; ?>
         <?php foreach ($phones as $phone) : ?><p><strong><?php echo esc_html(garsu_bukete_text('Tālrunis', 'Phone', 'Телефон')); ?>:</strong> <a href="tel:<?php echo esc_attr(preg_replace('/[^0-9+]/', '', $phone)); ?>"><?php echo esc_html($phone); ?></a></p><?php endforeach; ?>
         <?php if (garsu_bukete_option('wholesale_email')) : ?><p><strong><?php echo esc_html(garsu_bukete_text('E-pasts', 'Email', 'Эл. почта')); ?>:</strong> <a href="mailto:<?php echo esc_attr(sanitize_email(garsu_bukete_option('wholesale_email'))); ?>"><?php echo esc_html(garsu_bukete_option('wholesale_email')); ?></a></p><?php endif; ?>
         <?php foreach ($stores as [$name, $address]) : ?><p><strong><?php echo esc_html($name); ?>:</strong> <?php echo esc_html($address); ?></p><?php endforeach; ?>
@@ -425,21 +501,16 @@ function garsu_bukete_business_details(): string {
         <?php if (garsu_bukete_option('registration_number')) : ?><p><strong><?php echo esc_html(garsu_bukete_text('Reģistrācijas Nr.', 'Registration No.', 'Регистрационный №')); ?>:</strong> <?php echo esc_html(garsu_bukete_option('registration_number')); ?></p><?php endif; ?>
         <?php if (garsu_bukete_option('vat_number')) : ?><p><strong><?php echo esc_html(garsu_bukete_text('PVN Nr.', 'VAT No.', 'НДС №')); ?>:</strong> <?php echo esc_html(garsu_bukete_option('vat_number')); ?></p><?php endif; ?>
         <?php if (garsu_bukete_option('bank_details')) : ?><p><strong><?php echo esc_html(garsu_bukete_text('Bankas rekvizīti', 'Bank details', 'Банковские реквизиты')); ?>:</strong><br><?php echo nl2br(esc_html(garsu_bukete_option('bank_details'))); ?></p><?php endif; ?>
+        <?php if ($manufacturer_labels) : ?>
+            <?php echo garsu_bukete_contact_map($manufacturer_address, $manufacturer_labels); ?>
+        <?php endif; ?>
     </section>
     <?php if ($maps) : ?>
         <section class="gb-contact-maps">
             <h2><?php echo esc_html(garsu_bukete_text('Atrašanās vietas', 'Locations', 'Адреса на карте')); ?></h2>
             <div class="gb-contact-maps-grid">
-                <?php foreach ($maps as $address => $labels) :
-                    $label = implode(' / ', array_filter($labels));
-                    $query = rawurlencode($address);
-                    ?>
-                    <article class="gb-contact-map">
-                        <h3><?php echo esc_html($label ?: $address); ?></h3>
-                        <?php if ($label) : ?><p><?php echo esc_html($address); ?></p><?php endif; ?>
-                        <iframe src="<?php echo esc_url('https://maps.google.com/maps?q=' . $query . '&hl=' . $map_language . '&output=embed'); ?>" title="<?php echo esc_attr('Google Maps — ' . $address); ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
-                        <a href="<?php echo esc_url('https://www.google.com/maps/search/?api=1&query=' . $query); ?>"><?php echo esc_html($map_label); ?> <span aria-hidden="true">↗</span></a>
-                    </article>
+                <?php foreach ($maps as $address => $labels) : ?>
+                    <?php echo garsu_bukete_contact_map($address, $labels); ?>
                 <?php endforeach; ?>
             </div>
         </section>

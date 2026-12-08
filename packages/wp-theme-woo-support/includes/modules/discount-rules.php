@@ -128,7 +128,9 @@ if ( ! class_exists( 'IWS_Woo_Discount_Rules' ) ) {
                     'user_roles' => implode(',', array_intersect(array_keys(wp_roles()->roles), array_map('sanitize_key', (array)($raw_rule['user_roles'] ?? [])))),
 					'min_qty'      => absint( $raw_rule['min_qty'] ?? 0 ),
 					'max_qty'      => absint( $raw_rule['max_qty'] ?? 0 ),
+					'nth_qty'      => absint( $raw_rule['nth_qty'] ?? 0 ),
 					'min_subtotal' => wc_format_decimal( $raw_rule['min_subtotal'] ?? 0 ),
+					'site_host'    => sanitize_text_field( $raw_rule['site_host'] ?? '' ),
 					'from_date'    => sanitize_text_field( $raw_rule['from_date'] ?? '' ),
 					'to_date'      => sanitize_text_field( $raw_rule['to_date'] ?? '' ),
 					'exclude_sale' => ! empty( $raw_rule['exclude_sale'] ) ? 'yes' : 'no',
@@ -199,7 +201,7 @@ if ( ! class_exists( 'IWS_Woo_Discount_Rules' ) ) {
 		}
 
 		private static function blank_rule() {
-			return array( 'id' => uniqid( 'rule_', false ), 'enabled' => 'yes', 'title' => '', 'priority' => 10, 'target' => 'product', 'discount' => 'percentage', 'value' => '', 'apply_to' => 'all', 'product_ids' => '', 'category_ids' => '', 'customer_type' => 'all', 'user_ids' => '', 'user_levels' => '', 'user_roles' => '', 'min_qty' => '', 'max_qty' => '', 'min_subtotal' => '', 'from_date' => '', 'to_date' => '', 'exclude_sale' => 'no', 'show_badge' => 'yes' );
+			return array( 'id' => uniqid( 'rule_', false ), 'enabled' => 'yes', 'title' => '', 'priority' => 10, 'target' => 'product', 'discount' => 'percentage', 'value' => '', 'apply_to' => 'all', 'product_ids' => '', 'category_ids' => '', 'customer_type' => 'all', 'user_ids' => '', 'user_levels' => '', 'user_roles' => '', 'min_qty' => '', 'max_qty' => '', 'nth_qty' => '', 'min_subtotal' => '', 'site_host' => '', 'from_date' => '', 'to_date' => '', 'exclude_sale' => 'no', 'show_badge' => 'yes' );
 		}
 
 		private static function render_rule_row( $index, $rule, $settings ) {
@@ -207,7 +209,7 @@ if ( ! class_exists( 'IWS_Woo_Discount_Rules' ) ) {
 			$name = 'rules[' . esc_attr( $index ) . ']';
 			$title = $rule['title'] ? $rule['title'] : __( 'Discount rule', 'iws' );
 			?>
-			<div class="postbox iws-discount-rule"><h2 class="hndle"><span class="iws-rule-title"><?php echo esc_html( $title ); ?></span><span class="iws-rule-badge"><?php echo 'yes' === $rule['enabled'] ? esc_html__( 'Enabled', 'iws' ) : esc_html__( 'Disabled', 'iws' ); ?></span></h2><div class="inside"><input type="hidden" name="<?php echo $name; ?>[id]" value="<?php echo esc_attr( $rule['id'] ); ?>" />
+			<div class="postbox iws-discount-rule"><h2 class="hndle"><span class="iws-rule-title"><?php echo esc_html( $title ); ?></span><span class="iws-rule-badge"><?php echo 'yes' === $rule['enabled'] ? esc_html__( 'Enabled', 'iws' ) : esc_html__( 'Disabled', 'iws' ); ?></span></h2><div class="inside"><input type="hidden" name="<?php echo $name; ?>[id]" value="<?php echo esc_attr( $rule['id'] ); ?>" /><input type="hidden" name="<?php echo $name; ?>[site_host]" value="<?php echo esc_attr( $rule['site_host'] ?? '' ); ?>" />
 			<table class="form-table" role="presentation"><tbody>
 			<tr><th scope="row"><?php esc_html_e( 'Status', 'iws' ); ?></th><td><label><input type="checkbox" name="<?php echo $name; ?>[enabled]" value="1" <?php checked( $rule['enabled'], 'yes' ); ?> /> <?php esc_html_e( 'Enable this rule', 'iws' ); ?></label></td></tr>
 			<tr><th scope="row"><label><?php esc_html_e( 'Rule title', 'iws' ); ?></label></th><td><input class="regular-text" type="text" name="<?php echo $name; ?>[title]" value="<?php echo esc_attr( $rule['title'] ); ?>" placeholder="<?php esc_attr_e( '10% for Gold customers', 'iws' ); ?>" /></td></tr>
@@ -216,7 +218,7 @@ if ( ! class_exists( 'IWS_Woo_Discount_Rules' ) ) {
 			<tr><th scope="row"><?php esc_html_e( 'Select products', 'iws' ); ?></th><td><?php self::product_select( $name . '[product_ids]', $rule['product_ids'] ); ?><span class="iws-help"><?php esc_html_e( 'Start typing product name or SKU. This replaces manual product ID typing.', 'iws' ); ?></span></td></tr>
 			<tr><th scope="row"><?php esc_html_e( 'Categories', 'iws' ); ?></th><td><?php self::category_select( $name . '[category_ids]', $rule['category_ids'] ); ?></td></tr>
 			<tr><th scope="row"><?php esc_html_e( 'Customers', 'iws' ); ?></th><td><div class="iws-rule-row-split"><label><?php esc_html_e( 'Customer scope', 'iws' ); ?> <select name="<?php echo $name; ?>[customer_type]"><option value="all" <?php selected( $rule['customer_type'], 'all' ); ?>><?php esc_html_e( 'Everyone / global', 'iws' ); ?></option><option value="users" <?php selected( $rule['customer_type'], 'users' ); ?>><?php esc_html_e( 'Selected users', 'iws' ); ?></option><option value="levels" <?php selected( $rule['customer_type'], 'levels' ); ?>><?php esc_html_e( 'Customer levels', 'iws' ); ?></option><?php foreach (['roles'=>'Selected user roles','guests'=>'Guests only','retail'=>'Retail only (including guests)','wholesale'=>'Approved trade roles only'] as $scope=>$label): ?><option value="<?php echo esc_attr($scope); ?>" <?php selected($rule['customer_type'],$scope); ?>><?php echo esc_html($label); ?></option><?php endforeach; ?></select></label></div><div style="margin-top:10px"><?php self::customer_select( $name . '[user_ids]', $rule['user_ids'] ); ?></div><div style="margin-top:10px"><?php self::level_select( $name . '[user_levels]', $rule['user_levels'], $settings['levels'] ); self::role_select($name . '[user_roles]', $rule['user_roles']); ?></div></td></tr>
-			<tr><th scope="row"><?php esc_html_e( 'Conditions', 'iws' ); ?></th><td><div class="iws-rule-row-split"><label><?php esc_html_e( 'Min qty', 'iws' ); ?> <input class="small-text" type="number" min="0" name="<?php echo $name; ?>[min_qty]" value="<?php echo esc_attr( $rule['min_qty'] ); ?>" /></label><label><?php esc_html_e( 'Max qty', 'iws' ); ?> <input class="small-text" type="number" min="0" name="<?php echo $name; ?>[max_qty]" value="<?php echo esc_attr( $rule['max_qty'] ); ?>" /></label><label><?php esc_html_e( 'Min subtotal', 'iws' ); ?> <input class="small-text" type="number" step="0.01" min="0" name="<?php echo $name; ?>[min_subtotal]" value="<?php echo esc_attr( $rule['min_subtotal'] ); ?>" /></label></div></td></tr>
+			<tr><th scope="row"><?php esc_html_e( 'Conditions', 'iws' ); ?></th><td><div class="iws-rule-row-split"><label><?php esc_html_e( 'Min qty', 'iws' ); ?> <input class="small-text" type="number" min="0" name="<?php echo $name; ?>[min_qty]" value="<?php echo esc_attr( $rule['min_qty'] ); ?>" /></label><label><?php esc_html_e( 'Max qty', 'iws' ); ?> <input class="small-text" type="number" min="0" name="<?php echo $name; ?>[max_qty]" value="<?php echo esc_attr( $rule['max_qty'] ); ?>" /></label><label><?php esc_html_e( 'Every nth unit', 'iws' ); ?> <input class="small-text" type="number" min="0" name="<?php echo $name; ?>[nth_qty]" value="<?php echo esc_attr( $rule['nth_qty'] ?? '' ); ?>" /></label><label><?php esc_html_e( 'Min subtotal', 'iws' ); ?> <input class="small-text" type="number" step="0.01" min="0" name="<?php echo $name; ?>[min_subtotal]" value="<?php echo esc_attr( $rule['min_subtotal'] ); ?>" /></label></div></td></tr>
 			<tr><th scope="row"><?php esc_html_e( 'Schedule', 'iws' ); ?></th><td><div class="iws-rule-row-split"><label><?php esc_html_e( 'From', 'iws' ); ?> <input type="date" name="<?php echo $name; ?>[from_date]" value="<?php echo esc_attr( $rule['from_date'] ); ?>" /></label><label><?php esc_html_e( 'To', 'iws' ); ?> <input type="date" name="<?php echo $name; ?>[to_date]" value="<?php echo esc_attr( $rule['to_date'] ); ?>" /></label><label><input type="checkbox" name="<?php echo $name; ?>[exclude_sale]" value="1" <?php checked( $rule['exclude_sale'], 'yes' ); ?> /> <?php esc_html_e( 'Exclude sale items', 'iws' ); ?></label><label><input type="checkbox" name="<?php echo $name; ?>[show_badge]" value="1" <?php checked( $rule['show_badge'], 'yes' ); ?> /> <?php esc_html_e( 'Show discount on product/cart/checkout', 'iws' ); ?></label></div></td></tr>
 			<tr><th scope="row"><label><?php esc_html_e( 'Priority', 'iws' ); ?></label></th><td><input class="small-text" type="number" name="<?php echo $name; ?>[priority]" value="<?php echo esc_attr( $rule['priority'] ); ?>" min="0" /> <p class="description"><?php esc_html_e( 'Lower numbers run first.', 'iws' ); ?></p></td></tr>
 			</tbody></table><p class="iws-rule-actions"><button type="button" class="button button-secondary iws-remove-rule"><?php esc_html_e( 'Remove rule', 'iws' ); ?></button></p></div></div>
@@ -406,7 +408,15 @@ if ( ! class_exists( 'IWS_Woo_Discount_Rules' ) ) {
 
 			foreach ( self::get_rules() as $rule ) {
 				if ( 'product' !== ( $rule['target'] ?? 'product' ) || ! self::rule_matches_product( $rule, $product, $qty, $cart ) ) { continue; }
-				$candidate = self::discounted_amount( 'stack' === $mode ? $new : $base, $rule );
+				$nth_qty = (int) ( $rule['nth_qty'] ?? 0 );
+				$discounted_units = $nth_qty > 0 ? self::nth_discounted_units_for_category( $rule, $product, $qty, $cart, $nth_qty ) : $qty;
+				if ( $discounted_units > 0 ) {
+					$discounted_unit_price = self::discounted_amount( 'stack' === $mode ? $new : $base, $rule );
+					$total = ( 'stack' === $mode ? $new : $base ) * $qty - ( ( 'stack' === $mode ? $new : $base ) - $discounted_unit_price ) * $discounted_units;
+					$candidate = $qty > 0 ? $total / $qty : 0;
+				} else {
+					$candidate = 'stack' === $mode ? $new : $base;
+				}
 				$matches[] = array( 'rule' => $rule, 'price' => max( 0, (float) $candidate ) );
 				if ( 'stack' === $mode ) { $new = max( 0, (float) $candidate ); }
 				if ( 'first' === $mode ) { $new = max( 0, (float) $candidate ); break; }
@@ -516,6 +526,7 @@ if ( ! class_exists( 'IWS_Woo_Discount_Rules' ) ) {
 
 		private static function rule_matches_product( $rule, $product, $qty, $cart ) {
 			if ( ! self::rule_is_active( $rule ) || ! self::qty_matches( $rule, $qty ) || ! self::customer_matches( $rule ) ) { return false; }
+			$nth_qty = (int) ( $rule['nth_qty'] ?? 0 );
 			$min_subtotal = (float) ( $rule['min_subtotal'] ?? 0 );
 			if ( $min_subtotal > 0 && (!$cart || (float)$cart->get_subtotal() < $min_subtotal) ) { return false; }
 			if ( 'yes' === ( $rule['exclude_sale'] ?? 'no' ) && $product->is_on_sale() ) { return false; }
@@ -544,6 +555,11 @@ if ( ! class_exists( 'IWS_Woo_Discount_Rules' ) ) {
 
 		private static function rule_is_active( $rule ) {
 			if ( 'yes' !== ( $rule['enabled'] ?? 'no' ) ) { return false; }
+			if ( ! empty( $rule['site_host'] ) ) {
+				$host = strtolower( (string) ( $_SERVER['HTTP_HOST'] ?? '' ) );
+				$host = preg_replace( '/:\\d+$/', '', $host );
+				if ( $host !== strtolower( (string) $rule['site_host'] ) ) { return false; }
+			}
 			$today = current_time( 'Y-m-d' );
 			if ( ! empty( $rule['from_date'] ) && $today < $rule['from_date'] ) { return false; }
 			if ( ! empty( $rule['to_date'] ) && $today > $rule['to_date'] ) { return false; }
@@ -551,6 +567,42 @@ if ( ! class_exists( 'IWS_Woo_Discount_Rules' ) ) {
 		}
 		private static function qty_matches( $rule, $qty ) { $min = (int) ( $rule['min_qty'] ?? 0 ); $max = (int) ( $rule['max_qty'] ?? 0 ); if ( $min > 0 && $qty < $min ) { return false; } if ( $max > 0 && $qty > $max ) { return false; } return true; }
 		private static function discounted_amount( $amount, $rule ) { $value = (float) ( $rule['value'] ?? 0 ); if ( $value <= 0 ) { return $amount; } if ( 'percentage' === ( $rule['discount'] ?? 'percentage' ) ) { return $amount - ( $amount * min( 100, $value ) / 100 ); } return $amount - $value; }
+
+		private static function nth_discounted_units_for_category( $rule, $product, $qty, $cart, $nth_qty ) {
+			if ( $nth_qty <= 0 || ! $cart ) {
+				return 0;
+			}
+			$selected_categories = self::ids_array( $rule['category_ids'] ?? '' );
+			$product_categories = wc_get_product_term_ids( $product->get_parent_id() ?: $product->get_id(), 'product_cat' );
+			$matching_categories = array_values( array_intersect( $selected_categories, array_map( 'intval', $product_categories ) ) );
+			if ( ! $matching_categories ) { return 0; }
+			$category_id = (int) $matching_categories[0];
+
+			$offset = 0;
+			foreach ( $cart->get_cart() as $cart_item_key => $cart_item ) {
+				if ( empty( $cart_item['data'] ) || ! $cart_item['data'] instanceof WC_Product ) {
+					continue;
+				}
+				$line_product = $cart_item['data'];
+				$line_categories = wc_get_product_term_ids( $line_product->get_parent_id() ?: $line_product->get_id(), 'product_cat' );
+				if ( ! in_array( $category_id, array_map( 'intval', $line_categories ), true ) ) {
+					continue;
+				}
+				if ( $line_product->get_id() === $product->get_id() && (int) ( $cart_item['quantity'] ?? 1 ) === $qty ) {
+					break;
+				}
+				$offset += (int) ( $cart_item['quantity'] ?? 0 );
+			}
+
+			$discounted_units = 0;
+			for ( $unit = 1; $unit <= $qty; $unit++ ) {
+				if ( ( $offset + $unit ) % $nth_qty === 0 ) {
+					$discounted_units++;
+				}
+			}
+			return $discounted_units;
+		}
+
 	}
 	IWS_Woo_Discount_Rules::init();
 }

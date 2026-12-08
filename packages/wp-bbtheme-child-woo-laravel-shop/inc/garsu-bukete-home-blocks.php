@@ -14,7 +14,7 @@ function garsu_bukete_contact_cta_blocks(?string $language = null): string {
 <!-- wp:group {"tagName":"section","className":"gb-wrap gb-contact-cta","layout":{"type":"default"}} -->
 <section class="wp-block-group gb-wrap gb-contact-cta">
 <!-- wp:heading -->
-<h2 class="wp-block-heading"><?php echo esc_html($heading); ?></h2>
+<h2 class="wp-block-heading"><?php echo garsu_bukete_two_tone_heading($heading); ?></h2>
 <!-- /wp:heading -->
 <!-- wp:buttons -->
 <div class="wp-block-buttons"><!-- wp:button -->
@@ -25,6 +25,91 @@ function garsu_bukete_contact_cta_blocks(?string $language = null): string {
 <!-- /wp:group -->
     <?php
     return trim(ob_get_clean());
+}
+
+function garsu_bukete_featured_sale_slider(?string $language = null): string {
+    if (!class_exists('WooCommerce') || !function_exists('wc_get_product')) {
+        return '';
+    }
+
+    $text = static fn ($lv, $en, $ru) => garsu_bukete_text($lv, $en, $ru, '', $language);
+    $demo_ids = array_filter(array_map('absint', explode(',', (string) get_option('wpbbshop_demo_sale_product_ids', ''))));
+    $popular_products = wc_get_products([
+        'limit' => 8,
+        'status' => 'publish',
+        'orderby' => 'popularity',
+        'order' => 'DESC',
+        'return' => 'objects',
+    ]);
+    $popular_ids = array_map(static fn ($product) => $product->get_id(), $popular_products);
+    $ids = array_slice(array_values(array_unique(array_merge($demo_ids, $popular_ids))), 0, 10);
+    $products = [];
+    foreach ($ids as $id) {
+        $product = wc_get_product($id);
+        if (!$product || !$product->is_visible()) {
+            continue;
+        }
+
+        $products[] = $product;
+    }
+
+    if (!$products) {
+        return '';
+    }
+
+    $shop_url = garsu_bukete_wc_page_url('shop', $language);
+    ob_start(); ?>
+    <section class="gb-featured-slider" aria-labelledby="gb-featured-products-title">
+        <div class="gb-wrap">
+            <div class="gb-featured-slider__head">
+                <h2 id="gb-featured-products-title"><?php echo garsu_bukete_two_tone_heading($text('Populārākās preces', 'Popular products', 'Популярные товары')); ?></h2>
+                <a class="gb-featured-slider__all" href="<?php echo esc_url($shop_url); ?>"><?php echo esc_html($text('Visi produkti', 'All products', 'Все товары')); ?> <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="gb-featured-products-swiper wpbb-swiper-block wpbb-swiper--cards" data-swiper="1" data-slides="4" data-slides-tablet="2" data-slides-mobile="1" data-space="16" data-loop="0" data-rewind="1" data-autoplay="0">
+                <div class="swiper">
+                    <div class="swiper-wrapper">
+                        <?php foreach ($products as $product) :
+                            $product_id = $product->get_id();
+                            $image_id = absint($product->get_image_id());
+                            $image = $image_id
+                                ? wp_get_attachment_image($image_id, 'woocommerce_thumbnail', false, ['loading' => 'lazy'])
+                                : '<img src="' . esc_url(garsu_bukete_asset('garsu-bukete-spices.webp')) . '" alt="' . esc_attr($product->get_name()) . '" loading="lazy">';
+                            $current_price = (float) wc_get_price_to_display($product);
+                            $regular_price = $product->is_type('variable')
+                                ? (float) $product->get_variation_regular_price('min', true)
+                                : (float) wc_get_price_to_display($product, ['price' => $product->get_regular_price()]);
+                            ?>
+                            <div class="swiper-slide">
+                                <article class="gb-home-product-card">
+                                    <a class="gb-home-product-card__image" href="<?php echo esc_url(get_permalink($product_id)); ?>">
+                                        <?php if (function_exists('wpbbshop_sale_badge')) : ?><?php echo wpbbshop_sale_badge($product); ?><?php endif; ?>
+                                        <?php echo $image; ?>
+                                    </a>
+                                    <div class="gb-home-product-card__body">
+                                        <p class="gb-home-product-card__category"><?php echo wp_kses_post(wc_get_product_category_list($product_id, ', ')); ?></p>
+                                        <h3><a href="<?php echo esc_url(get_permalink($product_id)); ?>"><?php echo esc_html($product->get_name()); ?></a></h3>
+                                        <p class="gb-home-product-card__price">
+                                            <?php if ($product->is_on_sale() && $regular_price > $current_price) : ?>
+                                                <del><?php echo wp_kses_post(wc_price($regular_price)); ?></del>
+                                                <ins><?php echo wp_kses_post(wc_price($current_price)); ?></ins>
+                                            <?php else : ?>
+                                                <?php echo wp_kses_post(wc_price($current_price)); ?>
+                                            <?php endif; ?>
+                                        </p>
+                                        <a class="gb-home-product-card__button" href="<?php echo esc_url(get_permalink($product_id)); ?>"><?php echo esc_html($text('Apskatīt preci', 'View product', 'Посмотреть товар')); ?></a>
+                                    </div>
+                                </article>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <div class="swiper-pagination" aria-label="<?php echo esc_attr($text('Produktu lapas', 'Product pages', 'Страницы товаров')); ?>"></div>
+                    <button class="swiper-button-prev" type="button" aria-label="<?php echo esc_attr($text('Iepriekšējās preces', 'Previous products', 'Предыдущие товары')); ?>"></button>
+                    <button class="swiper-button-next" type="button" aria-label="<?php echo esc_attr($text('Nākamās preces', 'Next products', 'Следующие товары')); ?>"></button>
+                </div>
+            </div>
+        </div>
+    </section>
+    <?php return trim(ob_get_clean());
 }
 
 function garsu_bukete_home_blocks(?string $language = null): string {
@@ -87,7 +172,7 @@ function garsu_bukete_home_blocks(?string $language = null): string {
 <p class="gb-kicker">Garšu buķete</p>
 <!-- /wp:paragraph -->
 <!-- wp:heading {"level":1} -->
-<h1 class="wp-block-heading"><?php echo esc_html($text('Garšvielas, kas iedvesmo gatavot', 'Spices that inspire you to cook', 'Специи, которые вдохновляют готовить', 'hero_title')); ?></h1>
+<h1 class="wp-block-heading"><?php echo garsu_bukete_hero_heading($text('Garšvielas, kas iedvesmo gatavot', 'Spices that inspire you to cook', 'Специи, которые вдохновляют готовить', 'hero_title')); ?></h1>
 <!-- /wp:heading -->
 <!-- wp:paragraph {"className":"gb-lead"} -->
 <p class="gb-lead"><?php echo esc_html($text('Garšvielas, maisījumi, tēja un gardumi ikdienas maltītēm un īpašiem brīžiem.', 'Spices, blends, tea and treats for everyday meals and special occasions.', 'Специи, смеси, чай и лакомства для повседневных блюд и особых случаев.', 'hero_subtitle')); ?></p>
@@ -106,14 +191,16 @@ function garsu_bukete_home_blocks(?string $language = null): string {
 <p class="gb-kicker">Garšu buķete</p>
 <!-- /wp:paragraph -->
 <!-- wp:heading -->
-<h2 class="wp-block-heading"><?php echo esc_html($text('Garšvielas ikvienai maltītei', 'The right spice for every meal', 'Специи для каждого блюда', 'feature_title')); ?></h2>
+<h2 class="wp-block-heading"><?php echo garsu_bukete_two_tone_heading($text('Garšvielas ikvienai maltītei', 'The right spice for every meal', 'Специи для каждого блюда', 'feature_title')); ?></h2>
 <!-- /wp:heading -->
 <!-- wp:paragraph -->
 <p><?php echo esc_html($text('Atklājiet rūpīgi atlasītus garšvielu maisījumus un iedvesmu jaunām garšām.', 'Discover carefully selected spice blends and inspiration for new flavours.', 'Откройте для себя тщательно подобранные смеси специй и новые вкусы.', 'feature_text')); ?></p>
 <!-- /wp:paragraph -->
-<!-- wp:paragraph -->
-<p><a href="<?php echo esc_url($shop); ?>"><?php echo esc_html($text('Skatīt katalogu', 'Browse the catalogue', 'Перейти в каталог')); ?> →</a></p>
-<!-- /wp:paragraph -->
+<!-- wp:buttons -->
+<div class="wp-block-buttons"><!-- wp:button {"className":"gb-feature-button"} -->
+<div class="wp-block-button gb-feature-button"><a class="wp-block-button__link wp-element-button" href="<?php echo esc_url($shop); ?>"><?php echo esc_html($text('Skatīt katalogu', 'Browse the catalogue', 'Перейти в каталог')); ?> →</a></div>
+<!-- /wp:button --></div>
+<!-- /wp:buttons -->
 </div></div>
 <!-- /wp:media-text -->
 
@@ -149,6 +236,8 @@ function garsu_bukete_home_blocks(?string $language = null): string {
 </section>
 <!-- /wp:group -->
 
+<?php echo garsu_bukete_featured_sale_slider($language); ?>
+
 <!-- wp:group {"tagName":"section","anchor":"veikali","className":"gb-wrap gb-stores","layout":{"type":"default"}} -->
 <section class="wp-block-group gb-wrap gb-stores" id="veikali">
 <!-- wp:heading -->
@@ -180,9 +269,11 @@ if ($address || $phones || $email) :
 <!-- wp:heading {"level":3} -->
 <h3 class="wp-block-heading"><?php echo esc_html($text('Vairumtirdzniecība', 'Wholesale', 'Оптовые продажи')); ?></h3>
 <!-- /wp:heading -->
-<!-- wp:paragraph -->
-<p><?php echo esc_html($address); ?><?php foreach ($phones as $phone) : ?> <a href="tel:<?php echo esc_attr(preg_replace('/[^0-9+]/', '', $phone)); ?>"><?php echo esc_html(trim($phone)); ?></a><?php endforeach; ?><?php if ($email) : ?> <a href="mailto:<?php echo esc_attr($email); ?>"><?php echo esc_html($email); ?></a><?php endif; ?></p>
-<!-- /wp:paragraph -->
+<div class="gb-wholesale-contact">
+    <?php if ($address) : ?><span><?php echo esc_html($address); ?></span><?php endif; ?>
+    <?php foreach ($phones as $phone) : ?><a href="tel:<?php echo esc_attr(preg_replace('/[^0-9+]/', '', $phone)); ?>"><?php echo esc_html(trim($phone)); ?></a><?php endforeach; ?>
+    <?php if ($email) : ?><a href="mailto:<?php echo esc_attr($email); ?>"><?php echo esc_html($email); ?></a><?php endif; ?>
+</div>
 </div>
 <!-- /wp:group -->
 <?php endif; ?>
