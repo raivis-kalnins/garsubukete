@@ -27,30 +27,49 @@ function garsu_bukete_contact_cta_blocks(?string $language = null): string {
     return trim(ob_get_clean());
 }
 
-function garsu_bukete_featured_sale_slider(?string $language = null): string {
+function garsu_bukete_stores_heading_blocks(string $heading, ?string $language = null): string {
+    $label = garsu_bukete_text('Par mums', 'About us', 'О нас', '', $language);
+    $url = garsu_bukete_post_url(5, $language);
+
+    return '<!-- wp:group {"className":"gb-stores-heading","layout":{"type":"default"}} -->' . "\n"
+        . '<div class="wp-block-group gb-stores-heading">' . "\n"
+        . $heading . "\n"
+        . '<!-- wp:buttons -->' . "\n"
+        . '<div class="wp-block-buttons"><!-- wp:button -->' . "\n"
+        . '<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="'
+        . esc_url($url) . '">' . esc_html($label) . '</a></div>' . "\n"
+        . '<!-- /wp:button --></div>' . "\n"
+        . '<!-- /wp:buttons -->' . "\n"
+        . '</div><!-- /wp:group -->';
+}
+
+function garsu_bukete_featured_sale_slider(?string $language = null, ?array $selected_products = null, string $monthly_title = ''): string {
     if (!class_exists('WooCommerce') || !function_exists('wc_get_product')) {
         return '';
     }
 
     $text = static fn ($lv, $en, $ru) => garsu_bukete_text($lv, $en, $ru, '', $language);
-    $demo_ids = array_filter(array_map('absint', explode(',', (string) get_option('wpbbshop_demo_sale_product_ids', ''))));
-    $popular_products = wc_get_products([
-        'limit' => 8,
-        'status' => 'publish',
-        'orderby' => 'popularity',
-        'order' => 'DESC',
-        'return' => 'objects',
-    ]);
-    $popular_ids = array_map(static fn ($product) => $product->get_id(), $popular_products);
-    $ids = array_slice(array_values(array_unique(array_merge($demo_ids, $popular_ids))), 0, 10);
-    $products = [];
-    foreach ($ids as $id) {
-        $product = wc_get_product($id);
-        if (!$product || !$product->is_visible()) {
-            continue;
-        }
+    $products = $selected_products;
+    if ($products === null) {
+        $demo_ids = array_filter(array_map('absint', explode(',', (string) get_option('wpbbshop_demo_sale_product_ids', ''))));
+        $popular_products = wc_get_products([
+            'limit' => 8,
+            'status' => 'publish',
+            'orderby' => 'popularity',
+            'order' => 'DESC',
+            'return' => 'objects',
+        ]);
+        $popular_ids = array_map(static fn ($product) => $product->get_id(), $popular_products);
+        $ids = array_slice(array_values(array_unique(array_merge($demo_ids, $popular_ids))), 0, 10);
+        $products = [];
+        foreach ($ids as $id) {
+            $product = wc_get_product($id);
+            if (!$product || !$product->is_visible() || ($monthly_title !== '' && (float) $product->get_price() <= 0)) {
+                continue;
+            }
 
-        $products[] = $product;
+            $products[] = $product;
+        }
     }
 
     if (!$products) {
@@ -59,10 +78,16 @@ function garsu_bukete_featured_sale_slider(?string $language = null): string {
 
     $shop_url = garsu_bukete_wc_page_url('shop', $language);
     ob_start(); ?>
-    <section class="gb-featured-slider" aria-labelledby="gb-featured-products-title">
+    <section class="gb-featured-slider<?php echo $monthly_title !== '' ? ' gb-monthly-offer' : ''; ?>" aria-labelledby="gb-featured-products-title">
         <div class="gb-wrap">
             <div class="gb-featured-slider__head">
-                <h2 id="gb-featured-products-title"><?php echo garsu_bukete_two_tone_heading($text('Populārākās preces', 'Popular products', 'Популярные товары')); ?></h2>
+                <?php if ($monthly_title !== '') : ?>
+                    <h2 id="gb-featured-products-title"><?php echo garsu_bukete_two_tone_heading($monthly_title); ?></h2>
+                <?php else : ?>
+                    <!-- wp:heading {"anchor":"gb-featured-products-title"} -->
+                    <h2 class="wp-block-heading" id="gb-featured-products-title"><?php echo garsu_bukete_two_tone_heading($text('Populārākās preces', 'Popular products', 'Популярные товары')); ?></h2>
+                    <!-- /wp:heading -->
+                <?php endif; ?>
                 <a class="gb-featured-slider__all" href="<?php echo esc_url($shop_url); ?>"><?php echo esc_html($text('Visi produkti', 'All products', 'Все товары')); ?> <span aria-hidden="true">→</span></a>
             </div>
             <div class="gb-featured-products-swiper wpbb-swiper-block wpbb-swiper--cards" data-swiper="1" data-slides="4" data-slides-tablet="2" data-slides-mobile="1" data-space="16" data-loop="0" data-rewind="1" data-autoplay="0">
@@ -115,7 +140,6 @@ function garsu_bukete_featured_sale_slider(?string $language = null): string {
 function garsu_bukete_home_blocks(?string $language = null): string {
     $text = static fn ($lv, $en, $ru, $option = '') => garsu_bukete_text($lv, $en, $ru, $option, $language);
     $shop = garsu_bukete_wc_page_url('shop', $language);
-    $news_url = garsu_bukete_news_url($language);
     $range_title = $text('Mūsu sortiments', 'Our range', 'Наш ассортимент', 'range_title');
     $range_button = $text('Apskatīt sortimentu', 'Explore the range', 'Посмотреть ассортимент', 'hero_button');
     $hero_id = absint(garsu_bukete_option('hero_image_id'));
@@ -149,9 +173,6 @@ function garsu_bukete_home_blocks(?string $language = null): string {
                 'title' => $text('Mūsu veikala preču sortiments', 'Our shop’s full range', 'Наш ассортимент специй и лакомств'),
                 'text' => $text('Garšvielas, tēja, rieksti un citi gardumi.', 'Spices, teas, nuts and other treats.', 'Специи, чай, орехи и другие лакомства.'),
                 'buttonText' => $range_button,
-                'buttonUrl' => '#sortiments',
-                'secondaryText' => $news_url ? $text('Jaunumi', 'News', 'Новости') : '',
-                'secondaryUrl' => $news_url,
             ],
         ],
     ];
@@ -198,7 +219,7 @@ function garsu_bukete_home_blocks(?string $language = null): string {
 <!-- /wp:paragraph -->
 <!-- wp:buttons -->
 <div class="wp-block-buttons"><!-- wp:button {"className":"gb-feature-button"} -->
-<div class="wp-block-button gb-feature-button"><a class="wp-block-button__link wp-element-button" href="<?php echo esc_url($shop); ?>"><?php echo esc_html($text('Skatīt katalogu', 'Browse the catalogue', 'Перейти в каталог')); ?> →</a></div>
+<div class="wp-block-button gb-feature-button"><a class="wp-block-button__link wp-element-button" href="<?php echo esc_url($shop); ?>"><?php echo esc_html($text('Skatīt katalogu', 'Browse the catalogue', 'Перейти в каталог')); ?></a></div>
 <!-- /wp:button --></div>
 <!-- /wp:buttons -->
 </div></div>
@@ -240,9 +261,12 @@ function garsu_bukete_home_blocks(?string $language = null): string {
 
 <!-- wp:group {"tagName":"section","anchor":"veikali","className":"gb-wrap gb-stores","layout":{"type":"default"}} -->
 <section class="wp-block-group gb-wrap gb-stores" id="veikali">
-<!-- wp:heading -->
-<h2 class="wp-block-heading"><?php echo garsu_bukete_two_tone_heading($text('Mūsu veikali', 'Our shops', 'Наши магазины', 'stores_title')); ?></h2>
-<!-- /wp:heading -->
+<?php
+$stores_heading = '<!-- wp:heading -->' . "\n" . '<h2 class="wp-block-heading">'
+    . garsu_bukete_two_tone_heading($text('Mūsu veikali', 'Our shops', 'Наши магазины', 'stores_title'))
+    . '</h2>' . "\n" . '<!-- /wp:heading -->';
+echo garsu_bukete_stores_heading_blocks($stores_heading, $language);
+?>
 <!-- wp:group {"className":"gb-store-grid","layout":{"type":"default"}} -->
 <div class="wp-block-group gb-store-grid">
 <?php for ($number = 1; $number <= 3; $number++) :
@@ -285,9 +309,44 @@ if ($address || $phones || $email) :
     return trim(ob_get_clean()) . "\n\n" . garsu_bukete_home_news_blocks($language) . "\n\n" . garsu_bukete_contact_cta_blocks($language);
 }
 
+function garsu_bukete_render_monthly_offer(string $content): string {
+    $section = '~<section class="gb-featured-slider" aria-labelledby="gb-featured-products-title">.*?</section>~s';
+    if (!preg_match($section, $content)) {
+        return $content;
+    }
+
+    $settings = wpbbshop_v333_monthly_get_settings();
+    if (!wpbbshop_v333_monthly_is_active($settings)) {
+        return $content;
+    }
+
+    $language = function_exists('pll_current_language') ? pll_current_language('slug') : '';
+    $language = $language ?: 'lv';
+    $products = wpbbshop_v333_monthly_product_ids($settings)
+        ? wpbbshop_v333_monthly_selected_products($settings, $language)
+        : null;
+    $offer = garsu_bukete_featured_sale_slider($language, $products, wpbbshop_v333_monthly_title($settings, $language));
+    return $offer === '' ? $content : preg_replace_callback($section, static fn () => $offer, $content, 1);
+}
+
+add_filter('the_content', static function (string $content): string {
+    return is_front_page() && is_main_query() && in_the_loop() && !doing_filter('get_the_excerpt')
+        ? garsu_bukete_render_monthly_offer($content)
+        : $content;
+}, 7);
+
 add_action('init', static function () {
     add_shortcode('garsu_bukete_category_grid', 'garsu_bukete_category_grid');
 });
+
+add_filter('render_block_core/button', static function (string $html, array $block): string {
+    $classes = preg_split('/\s+/', $block['attrs']['className'] ?? '', -1, PREG_SPLIT_NO_EMPTY);
+    if (in_array('gb-feature-button', $classes, true)) {
+        // Older homepages stored the arrow in the label. CSS supplies the button icon.
+        $html = preg_replace('/\s*(?:→|&rarr;|&#8594;)(?=\s*<\/a>)/u', '', $html);
+    }
+    return $html;
+}, 10, 2);
 
 add_filter('render_block_core/media-text', static function (string $html, array $block): string {
     $classes = explode(' ', $block['attrs']['className'] ?? '');
@@ -302,6 +361,25 @@ add_filter('render_block_core/media-text', static function (string $html, array 
 
     return str_replace('</figure>', $ring . '</figure>', $html);
 }, 10, 2);
+
+add_filter('render_block_data', static function (array $block): array {
+    if ($block['blockName'] !== 'wpbb/swiper' || ($block['attrs']['className'] ?? '') !== 'gb-home-swiper') {
+        return $block;
+    }
+
+    foreach ($block['attrs']['slides'] ?? [] as $index => $slide) {
+        if (($slide['type'] ?? '') !== 'hero') {
+            continue;
+        }
+
+        if (!empty($slide['buttonText']) && empty($slide['buttonUrl'])) {
+            $slide['buttonUrl'] = garsu_bukete_wc_page_url('shop');
+        }
+        unset($slide['secondaryText'], $slide['secondaryUrl']);
+        $block['attrs']['slides'][$index] = $slide;
+    }
+    return $block;
+});
 
 add_filter('render_block_wpbb/swiper', static function (string $html, array $block): string {
     $is_home_hero = ($block['attrs']['className'] ?? '') === 'gb-home-swiper';

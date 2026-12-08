@@ -31,6 +31,7 @@ require_once WPBB_PLUGIN_DIR . 'includes/class-cookie-consent.php';
 require_once WPBB_PLUGIN_DIR . 'includes/class-spellcheck.php';
 require_once WPBB_PLUGIN_DIR . 'includes/class-ordering.php';
 require_once WPBB_PLUGIN_DIR . 'includes/class-login-security.php';
+require_once WPBB_PLUGIN_DIR . 'includes/class-launch-protection.php';
 require_once WPBB_PLUGIN_DIR . 'includes/class-frontend-editor.php';
 require_once WPBB_PLUGIN_DIR . 'includes/class-booking-admin.php';
 require_once WPBB_PLUGIN_DIR . 'includes/class-editor-discovery.php';
@@ -55,6 +56,7 @@ final class WP_BBuilder {
         WPBB_Spellcheck::instance();
         WPBB_Ordering::instance();
         WPBB_Login_Security::instance();
+        new WPBB_Launch_Protection();
         WPBB_Frontend_Editor::instance();
         WPBB_Booking_Admin::instance();
         WPBB_Editor_Discovery::instance();

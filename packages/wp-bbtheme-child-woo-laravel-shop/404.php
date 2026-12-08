@@ -11,7 +11,7 @@ get_header();
     <section class="gb-wrap gb-404-card" aria-labelledby="gb-404-title">
         <div class="gb-404-art" aria-hidden="true"><span>404</span></div>
         <div class="gb-404-content">
-            <h1 id="gb-404-title"><?php echo esc_html(garsu_bukete_text('Lapa nav atrasta', 'Page not found', 'Страница не найдена')); ?></h1>
+            <h1 id="gb-404-title"><?php echo esc_html(garsu_bukete_404_title()); ?></h1>
             <p><?php echo esc_html(garsu_bukete_text(
                 'Šī lapa, iespējams, ir pārvietota vai vairs nepastāv. Atrodi vajadzīgo preci vai apskati sortimentu.',
                 'This page may have moved or no longer exists. Search for a product or browse the shop.',

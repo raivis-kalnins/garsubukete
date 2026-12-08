@@ -90,12 +90,12 @@ function wpbbshop_yoast_active_235() {
 }
 
 add_filter('wpseo_frontend_presenters', static function (array $presenters): array {
-    if (!current_theme_supports('title-tag')) {
+    if (!is_front_page() || !current_theme_supports('title-tag')) {
         return $presenters;
     }
 
     return array_values(array_filter($presenters, static function ($presenter): bool {
-        return !is_a($presenter, 'Yoast\\WP\\SEO\\Presenters\\Title_Presenter');
+        return !is_a($presenter, 'Yoast\WP\SEO\Presenters\Title_Presenter');
     }));
 }, 20);
 

@@ -37,7 +37,7 @@ return [
         ]],
     ],
     'spice-storage' => [
-        'image' => 'garsu-bukete-spice-packs.webp',
+        'image' => 'garsvielas.avif',
         'lv' => ['Kā uzglabāt garšvielas, lai saglabātu aromātu', 'Vienkārši paradumi, kas palīdz uzturēt garšvielu plauktu kārtībā un aromātisku.', [
             'Garšvielas glabā cieši aizvērtos traukos, sausā, tumšā skapītī. Plaukts virs plīts ir ērts, bet gatavošanas laikā tur nonāk siltums un tvaiks.',
             'Ja garšvielas ir paciņā, pēc lietošanas to kārtīgi aizver vai pārber saturu tīrā, sausā burciņā. Jaunai burciņai uzraksti nosaukumu un atvēršanas datumu.',

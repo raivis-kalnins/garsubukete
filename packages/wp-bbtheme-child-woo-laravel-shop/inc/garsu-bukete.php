@@ -2,6 +2,11 @@
 /** Garšu buķete storefront and brand presentation. */
 defined('ABSPATH') || exit;
 
+add_action('admin_menu', static function () {
+    remove_submenu_page('themes.php', 'wpbbshop-garden-demo-312');
+    remove_submenu_page('themes.php', 'wpbbshop-green-demo');
+}, 99);
+
 function garsu_bukete_asset(string $name): string {
     return get_stylesheet_directory_uri() . '/assets/brand/' . $name;
 }
@@ -22,6 +27,62 @@ function garsu_bukete_text(string $lv, string $en, string $ru, string $option = 
     }
     return ['en' => $en, 'ru' => $ru, 'lv' => $lv][$language];
 }
+
+add_filter('wpbb_cookie_consent_text', static function ($text): string {
+    if ((string) $text !== 'We use cookies to improve your experience.') {
+        return (string) $text;
+    }
+
+    return garsu_bukete_text(
+        'Analītikas sīkdatnes tiek izmantotas tikai ar jūsu piekrišanu, lai saprastu, kā apmeklētāji lieto vietni.',
+        'Analytics cookies are used only with your permission to understand how visitors use this website.',
+        'Аналитические файлы cookie используются только с вашего согласия, чтобы понять, как посетители пользуются сайтом.'
+    );
+});
+add_filter('wpbb_cookie_accept_text', static function ($text): string {
+    return (string) $text === 'Accept' ? garsu_bukete_text('Piekrist', 'Accept', 'Принять') : (string) $text;
+});
+add_filter('wpbb_cookie_reject_text', static function ($text): string {
+    return (string) $text === 'Reject' ? garsu_bukete_text('Noraidīt', 'Reject', 'Отклонить') : (string) $text;
+});
+add_filter('wpbb_cookie_policy_label', static function ($label): string {
+    return (string) $label === 'Policy'
+        ? garsu_bukete_text('Privātuma politika', 'Privacy policy', 'Политика конфиденциальности')
+        : (string) $label;
+});
+add_filter('wpbb_cookie_policy_url', static function ($url): string {
+    $url = (string) $url;
+    if ($url === '') {
+        return get_privacy_policy_url();
+    }
+    if (!function_exists('pll_get_post') || !function_exists('pll_current_language')) {
+        return $url;
+    }
+
+    $page_id = url_to_postid($url);
+    if (!$page_id) {
+        $query = wp_parse_url($url, PHP_URL_QUERY);
+        if (is_string($query)) {
+            parse_str($query, $parameters);
+            $page_id = absint($parameters['page_id'] ?? 0);
+        }
+    }
+
+    $language = pll_current_language('slug');
+    $translated_id = $page_id && is_string($language) ? absint(pll_get_post($page_id, $language)) : 0;
+    return $translated_id ? get_permalink($translated_id) : $url;
+});
+
+add_filter('privacy_policy_url', static function ($url, $page_id): string {
+    $language = function_exists('pll_current_language') ? pll_current_language('slug') : '';
+    if ($url && $language && function_exists('pll_get_post')) {
+        $translated_id = pll_get_post((int) $page_id, $language);
+        if ($translated_id && get_post_status($translated_id) === 'publish') {
+            return (string) get_permalink($translated_id);
+        }
+    }
+    return (string) $url;
+}, 10, 2);
 
 function garsu_bukete_share_block(string $title, string $class_name): string {
     $attributes = [
@@ -327,7 +388,7 @@ function garsu_bukete_home(): string {
         return apply_filters('the_content', $page->post_content);
     }
 
-    return do_shortcode(do_blocks(garsu_bukete_home_blocks()));
+    return do_shortcode(do_blocks(garsu_bukete_render_monthly_offer(garsu_bukete_home_blocks())));
 }
 
 function garsu_bukete_footer_badges(string $option, string $heading): void {
@@ -415,6 +476,9 @@ function garsu_bukete_footer(): string {
                         garsu_bukete_text('Pirkšanas noteikumi', 'Purchase terms', 'Условия покупки') => garsu_bukete_post_url(19),
                         garsu_bukete_text('Kontakti', 'Contact', 'Контакты') => garsu_bukete_post_url(9),
                     ]) : ''; ?>
+                    <?php if ($privacy_url = get_privacy_policy_url()) : ?>
+                        <a class="privacy-policy-link" rel="privacy-policy" href="<?php echo esc_url($privacy_url); ?>"><?php echo esc_html(garsu_bukete_text('Privātuma politika', 'Privacy Policy', 'Политика конфиденциальности')); ?></a>
+                    <?php endif; ?>
                 </div>
             </div>
             <?php garsu_bukete_install_controls(); ?>
@@ -597,6 +661,21 @@ add_filter('body_class', static function (array $classes): array {
     $classes[] = 'gb-store';
     return $classes;
 });
+function garsu_bukete_404_title(): string {
+    return garsu_bukete_text('Lapa nav atrasta', 'Page not found', 'Страница не найдена');
+}
+
+add_filter('wpseo_title', static function ($title) {
+    return is_404() ? garsu_bukete_404_title() . ' - ' . get_bloginfo('name') : $title;
+});
+
+add_filter('document_title_parts', static function (array $parts): array {
+    if (is_404()) {
+        $parts['title'] = garsu_bukete_404_title();
+    }
+    return $parts;
+});
+
 add_filter('pre_get_document_title', static function (string $title): string {
     if (defined('WPSEO_VERSION') || defined('RANK_MATH_VERSION') || defined('AIOSEO_VERSION')) {
         return $title;

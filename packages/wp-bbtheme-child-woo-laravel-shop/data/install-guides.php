@@ -97,6 +97,9 @@ foreach ($guides as $key => $guide) {
         if ($existing) {
             $id = (int) $existing[0];
             $translations[$lang] = $id;
+            if ($key === 'spice-storage' && get_post_meta(get_post_thumbnail_id($id), '_gb_guide_asset', true) === 'garsu-bukete-spice-packs.webp') {
+                set_post_thumbnail($id, $image_id);
+            }
             $original_content = get_post_field('post_content', $id);
             $content = $original_content;
             $add_buttons = !get_post_meta($id, '_gb_guide_buttons_added', true) && !str_contains($content, 'gb-guide-links');

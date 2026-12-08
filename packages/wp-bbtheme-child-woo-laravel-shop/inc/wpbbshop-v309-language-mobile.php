@@ -42,9 +42,7 @@ add_action('admin_init', function(){ if (current_user_can('manage_options')) { w
 /* If an older database still resolves /en/ to the parent theme Journal index, render the store homepage anyway. */
 add_filter('template_include', function($template) {
     if (is_admin() || !function_exists('pll_current_language') || pll_current_language('slug') !== 'en') { return $template; }
-    $path = isset($_SERVER['REQUEST_URI']) ? (string)parse_url(wp_unslash($_SERVER['REQUEST_URI']), PHP_URL_PATH) : '';
-    $path = trim((string)$path, '/');
-    if ($path === 'en' || (is_home() && !is_paged())) {
+    if (is_home() && !is_paged()) {
         $front = get_stylesheet_directory() . '/front-page.php';
         if (file_exists($front)) { return $front; }
     }

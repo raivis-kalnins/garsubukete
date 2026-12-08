@@ -1,0 +1,22 @@
+.wpbb-global-whatsapp.wpbb-global-whatsapp--chat{position:fixed;z-index:9999}
+.wpbb-wa-trigger{width:58px;height:58px;border:0;border-radius:999px;background:var(--wpbb-wa-bg,#25D366);color:var(--wpbb-wa-text,#fff);display:grid;place-items:center;box-shadow:0 16px 38px rgba(0,0,0,.22);cursor:pointer;transition:transform .24s ease,box-shadow .24s ease}
+.wpbb-wa-trigger svg{width:27px;height:27px;display:block}
+.wpbb-wa-trigger:hover,.wpbb-wa-trigger:focus{transform:translateY(-2px) scale(1.04);box-shadow:0 20px 48px rgba(0,0,0,.28)}
+.wpbb-wa-card{position:absolute;right:0;bottom:72px;box-sizing:border-box;width:min(320px,calc(100vw - 44px));background:#fff;border-radius:0;box-shadow:0 22px 70px rgba(0,0,0,.24);border:1px solid rgba(18,140,126,.18);overflow:hidden;opacity:0;visibility:hidden;transform:translateY(12px) scale(.97);transition:opacity .24s ease,transform .24s ease,visibility .24s ease;color:#111827}
+.wpbb-global-whatsapp.is-open .wpbb-wa-card{opacity:1;visibility:visible;transform:translateY(0) scale(1)}
+.wpbb-wa-card__head{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#075e54,#128c7e);color:#fff;padding:15px}
+.wpbb-wa-card__avatar{width:42px;height:42px;border-radius:999px;background:#25D366;display:grid;place-items:center;flex:0 0 42px}
+.wpbb-wa-card__avatar svg{width:23px;height:23px}
+.wpbb-wa-card__head strong{display:block;font-size:14px;line-height:1.2}
+.wpbb-wa-card__head small{display:block;font-size:11px;opacity:.82;margin-top:2px}
+.wpbb-wa-close{margin-left:auto;border:0;background:rgba(255,255,255,.14);color:#fff;width:28px;height:28px;display:grid;place-items:center;cursor:pointer;font-size:20px;line-height:1}
+.wpbb-wa-card__body{padding:18px;background:#f7f4ef}
+.wpbb-wa-card__body p{margin:0 0 8px;font-size:14px;color:#111827}
+.wpbb-wa-card__body small{display:block;color:#64748b;line-height:1.45}
+.wpbb-wa-card a.wpbb-wa-card__cta{display:flex;align-items:center;justify-content:center;margin:15px;padding:13px 16px;background:#25D366!important;color:#fff!important;text-decoration:none!important;font-weight:700;border-radius:0}
+.wpbb-wa-card__cta:hover{background:#128c7e!important;color:#fff!important}
+@media(max-width:767px){.wpbb-wa-trigger{width:54px;height:54px}.wpbb-wa-card{bottom:66px;width:min(300px,calc(100vw - 44px))}}
+.wpbb-wa-position--top-left .wpbb-wa-card,
+.wpbb-wa-position--top-right .wpbb-wa-card{top:calc(100% + 14px);bottom:auto}
+.wpbb-wa-position--top-left .wpbb-wa-card,
+.wpbb-wa-position--bottom-left .wpbb-wa-card{left:0;right:auto}

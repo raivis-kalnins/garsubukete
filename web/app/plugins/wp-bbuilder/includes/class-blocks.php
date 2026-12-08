@@ -1321,6 +1321,7 @@ case 'spinner':
                     'cardRadius' => ['type' => 'string', 'default' => '20px'],
                     'imageRatio' => ['type' => 'string', 'default' => '1 / 1'],
                     'customClasses' => ['type' => 'string', 'default' => ''],
+                    'showCaptions' => ['type' => 'boolean', 'default' => false],
                     'useSavedConnection' => ['type' => 'boolean', 'default' => true],
                 ];
             case 'soc-follow-block':
@@ -3417,6 +3418,7 @@ public function enqueue_frontend_assets() {
         if (!isset($wpdb) || empty($wpdb->options)) return [];
 
         $platform = sanitize_key($platform);
+        if ($platform === 'facebook') return [];
         $limit = max(1, min(24, absint($limit)));
         $needles = $platform === 'tiktok'
             ? ['qlttf_cache_feed', '_transient_qlttf_cache_feed_', '_site_transient_qlttf_cache_feed_']
@@ -3739,7 +3741,6 @@ public function enqueue_frontend_assets() {
         $username = trim((string) ($attributes['username'] ?? ''));
         if ($username === '') $username = $this->wpbb_soc_feed_connection_value('tiktok', 'username');
         if ($username === '') $username = $this->wpbb_soc_feed_tiktok_username_from_url($attributes['buttonUrl'] ?? '');
-        if ($username === '') $username = 'garillaprizes';
         return ltrim($username, '@');
     }
 
@@ -3768,7 +3769,7 @@ public function enqueue_frontend_assets() {
             'open_id' => $open_id,
             'region' => 'US',
             'hashtag' => 'WordPress',
-            'username' => $this->wpbb_soc_feed_tiktok_username([]) ?: 'garillaprizes',
+            'username' => $this->wpbb_soc_feed_tiktok_username([]),
             'create_time' => 0,
             'layout' => 'carousel-vertical',
             'limit' => 12,
@@ -3945,9 +3946,8 @@ public function enqueue_frontend_assets() {
         $url = add_query_arg([
             'fields' => 'id,message,full_picture,permalink_url,created_time',
             'limit' => $limit,
-            'access_token' => $token,
-        ], 'https://graph.facebook.com/v19.0/' . rawurlencode($page_id) . '/posts');
-        $response = wp_remote_get($url, ['timeout' => 12, 'redirection' => 3]);
+        ], 'https://graph.facebook.com/v27.0/' . rawurlencode($page_id) . '/posts');
+        $response = wp_remote_get($url, ['timeout' => 12, 'redirection' => 0, 'headers' => ['Authorization' => 'Bearer ' . $token]]);
         if (is_wp_error($response)) return [];
         $code = wp_remote_retrieve_response_code($response);
         if ($code < 200 || $code >= 300) return [];
@@ -4015,7 +4015,12 @@ public function enqueue_frontend_assets() {
         } elseif ($platform === 'tiktok') {
             $items = $this->wpbb_soc_feed_tiktok_items($attributes, $limit);
         } elseif ($platform === 'facebook') {
-            $items = $this->wpbb_soc_feed_facebook_items($this->wpbb_soc_feed_value($attributes, 'facebook', 'pageId') ?: ($attributes['username'] ?? ''), $this->wpbb_soc_feed_value($attributes, 'facebook', 'accessToken'), $limit);
+            $page = $this->wpbb_soc_feed_value($attributes, 'facebook', 'pageId') ?: $this->wpbb_soc_feed_value($attributes, 'facebook', 'username');
+            $items = $this->wpbb_soc_feed_facebook_items($page, $this->wpbb_soc_feed_value($attributes, 'facebook', 'accessToken'), $limit);
+            if (!$items) {
+                $items = $this->wpbb_soc_feed_manual_items($attributes['itemsJson'] ?? '');
+            }
+            return $this->wpbb_soc_feed_normalize_editor_preview_items($items, $limit);
         }
         if (empty($items)) {
             $items = $this->wpbb_soc_feed_wpbb_cached_items($platform, $limit);
@@ -4102,8 +4107,33 @@ public function enqueue_frontend_assets() {
         return $items;
     }
 
+    private function render_facebook_timeline(array $attributes, string $heading_tag, string $title, string $button_text): string {
+        $username = ltrim($this->wpbb_soc_feed_value($attributes, 'facebook', 'username'), '@');
+        if (!preg_match('/\A[A-Za-z0-9.]+\z/', $username)) {
+            return '';
+        }
+
+        $page = 'https://www.facebook.com/' . $username;
+        $src = add_query_arg([
+            'href' => $page,
+            'tabs' => 'timeline',
+            'width' => 320,
+            'height' => 520,
+            'adapt_container_width' => 'true',
+            'small_header' => 'true',
+            'show_facepile' => 'false',
+        ], 'https://www.facebook.com/plugins/page.php');
+        $wrapper = get_block_wrapper_attributes(['class' => 'wpbb-soc-feed wpbb-soc-feed--facebook wpbb-soc-feed--timeline']);
+        $heading = $title !== '' ? '<' . $heading_tag . ' class="wpbb-soc-feed__title">' . $title . '</' . $heading_tag . '>' : '';
+
+        return '<section ' . $wrapper . '>' . $heading
+            . '<iframe src="' . esc_url($src) . '" title="' . esc_attr(wp_strip_all_tags($title) ?: __('Facebook timeline', 'wp-bbuilder'))
+            . '" width="320" height="520" loading="lazy" style="display:block;max-width:100%;border:0"></iframe>'
+            . '<p class="wpbb-soc-feed__cta"><a href="' . esc_url($page) . '" target="_blank" rel="noopener noreferrer">'
+            . esc_html($button_text ?: __('Open on Facebook', 'wp-bbuilder')) . '</a></p></section>';
+    }
+
     public function render_soc_feed_block($attributes, $content, $block) {
-        $this->wpbb_soc_feed_enqueue_public_assets();
         $platform = sanitize_key($attributes['platform'] ?? 'instagram');
         if (!in_array($platform, ['instagram', 'tiktok', 'facebook'], true)) $platform = 'instagram';
         $default_source = $platform === 'instagram' ? 'instagram_api' : ($platform === 'tiktok' ? 'tiktok_api' : 'facebook_api');
@@ -4111,6 +4141,11 @@ public function enqueue_frontend_assets() {
         $default_title = $platform === 'tiktok' ? 'TikTok' : ($platform === 'facebook' ? 'Facebook' : 'Instagram');
         $title = esc_html($attributes['title'] ?? $default_title);
         $headingTag = in_array(($attributes['headingTag'] ?? 'h2'), ['h2','h3','h4','div'], true) ? $attributes['headingTag'] : 'h2';
+        if ($platform === 'facebook' && $sourceMode === 'facebook_page') {
+            return $this->render_facebook_timeline($attributes, $headingTag, $title, trim((string) ($attributes['buttonText'] ?? '')));
+        }
+        $this->wpbb_soc_feed_enqueue_public_assets();
+
         $username = trim((string) ($attributes['username'] ?? ''));
         if ($username === '') $username = $this->wpbb_soc_feed_connection_value($platform, 'username');
         if ($platform === 'tiktok' && $username === '') $username = $this->wpbb_soc_feed_tiktok_username($attributes);
@@ -4165,7 +4200,11 @@ public function enqueue_frontend_assets() {
             $caption_attr = $caption !== '' ? esc_attr(wp_trim_words($caption, 16, '...')) : esc_attr($title);
             $link = !empty($item['permalink']) ? esc_url($item['permalink']) : $buttonUrl;
             if ($this->wpbb_soc_feed_is_bad_permalink($link, $platform)) $link = $buttonUrl;
-            $image = '<img src="' . $media . '" alt="' . $caption_attr . '" loading="lazy" decoding="async" referrerpolicy="no-referrer">';
+            $visible_caption = !empty($attributes['showCaptions']) && $caption !== '';
+            $image = '<img src="' . $media . '" alt="' . ($visible_caption ? '' : $caption_attr) . '" loading="lazy" decoding="async" referrerpolicy="no-referrer">';
+            if ($visible_caption) {
+                $image .= '<span class="wpbb-soc-feed__caption">' . esc_html(wp_trim_words($caption, 24, '…')) . '</span>';
+            }
             $card = '<article class="wpbb-soc-feed__card">' . ($link ? '<a href="' . $link . '" target="_blank" rel="noopener noreferrer">' . $image . '</a>' : $image) . '</article>';
             $mobile_class = $mobileStack && $slide_index < $mobileFeedCount ? ' wpbb-soc-feed__mobile-item' : '';
             $slides .= '<div class="swiper-slide' . $mobile_class . '">' . $card . '</div>';

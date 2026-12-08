@@ -98,6 +98,38 @@ final class WPBB_Settings {
         foreach (['default_success_message','default_error_message','default_validation_text','button_class','form_class','admin_max_width','hcaptcha_site_key','hcaptcha_secret_key','recaptcha_site_key','recaptcha_secret_key','smtp_host','smtp_username','smtp_from_name','form_spam_message','whatsapp_profile_name','whatsapp_phone','whatsapp_message','whatsapp_position','cookie_consent_text','cookie_accept_text','cookie_reject_text','cookie_position','custom_login_slug'] as $field) {
             $out[$field] = sanitize_text_field($input[$field] ?? ($out[$field] ?? ''));
         }
+        foreach ([
+            'cookie_translations' => WPBB_Cookie_Consent::translation_fields(),
+            'whatsapp_translations' => WPBB_WhatsApp::translation_fields(),
+        ] as $option => $fields) {
+            $out[$option] = $stored[$option] ?? [];
+            if (!is_array($input[$option] ?? null) || !function_exists('pll_languages_list')) {
+                continue;
+            }
+            foreach (pll_languages_list(['fields' => 'slug']) as $language) {
+                if (!is_array($input[$option][$language] ?? null)) {
+                    continue;
+                }
+                foreach (array_keys($fields) as $key) {
+                    $value = sanitize_text_field($input[$option][$language][$key] ?? '');
+                    if ($value === '') {
+                        unset($out[$option][$language][$key]);
+                    } else {
+                        $out[$option][$language][$key] = $value;
+                    }
+                }
+            }
+        }
+        $out['launch_password_hash'] = (string) ($stored['launch_password_hash'] ?? '');
+        $password = $input['launch_password'] ?? '';
+        if (is_string($password) && trim($password) !== '' && strlen($password) <= 512) {
+            $out['launch_password_hash'] = wp_hash_password($password);
+        }
+        $out['launch_protection_enabled'] = !empty($input['launch_protection_enabled']) && $out['launch_password_hash'] !== '' ? 1 : 0;
+        if (!empty($input['launch_protection_enabled']) && !$out['launch_protection_enabled']) {
+            add_settings_error('wpbb_settings', 'wpbb_launch_password_required', __('Set a preview password before enabling frontend protection.', 'wp-bbuilder'));
+        }
+
         $out['custom_login_slug'] = sanitize_title(trim((string) ($out['custom_login_slug'] ?? 'wp-admin'), '/ '));
         if ($out['custom_login_slug'] === '') $out['custom_login_slug'] = 'wp-admin';
 

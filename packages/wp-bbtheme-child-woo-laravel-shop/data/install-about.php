@@ -39,15 +39,14 @@ require_once ABSPATH . 'wp-admin/includes/media.php';
 require_once ABSPATH . 'wp-admin/includes/image.php';
 
 $images = [];
-foreach (['spices', 'spice-packs'] as $image) {
-    $slug = 'garsu-bukete-' . $image;
+foreach (['spices' => 'veikala-garsvielas.avif', 'spice-packs' => 'garsvielas.avif'] as $image => $filename) {
+    $slug = pathinfo($filename, PATHINFO_FILENAME);
     $ids = get_posts([
         'post_type' => 'attachment', 'post_status' => 'inherit', 'name' => $slug,
         'numberposts' => 1, 'fields' => 'ids', 'lang' => '',
     ]);
     $id = (int) ($ids[0] ?? 0);
     if (!$id) {
-        $filename = $slug . '.webp';
         $temp = wp_tempnam($filename);
         if (!$temp || !copy(dirname(__DIR__) . '/assets/brand/' . $filename, $temp)) {
             WP_CLI::error('Cannot prepare ' . $filename . '.');
@@ -61,6 +60,9 @@ foreach (['spices', 'spice-packs'] as $image) {
     $url = wp_get_attachment_image_url($id, 'full');
     if (!$url) {
         WP_CLI::error('Cannot find the image for ' . $slug . '.');
+    }
+    if ($image === 'spice-packs') {
+        update_post_meta($id, '_gb_guide_asset', $filename);
     }
     $images[$image] = ['id' => $id, 'url' => $url];
 }
@@ -111,7 +113,7 @@ foreach ($pages as $lang => $page) {
         ));
 
     $content = '<!-- wp:group {"tagName":"section","className":"gb-about"} --><section class="wp-block-group gb-about">'
-        . $media_text($images['spices'], $text('Maltas un veselas garšvielas trauciņos', 'Ground and whole spices in bowls', 'Молотые и цельные специи в чашах'), 'gb-about-intro', $intro, true)
+        . $media_text($images['spices'], $text('Garšvielu burciņas Garšu buķetes veikalā', 'Jars of spices in the Garšu buķete shop', 'Баночки со специями в магазине Garšu buķete'), 'gb-about-intro', $intro, true)
         . $media_text($images['spice-packs'], $text('Garšu buķetes garšvielu maisījumu iepakojumi', 'Garšu buķete spice blend packets', 'Упаковки смесей специй Garšu buķete'), 'gb-about-range', $range)
         . '<!-- wp:group {"className":"gb-about-visit"} --><div class="wp-block-group gb-about-visit">'
         . '<!-- wp:group --><div class="wp-block-group">' . $visit . '</div><!-- /wp:group -->'

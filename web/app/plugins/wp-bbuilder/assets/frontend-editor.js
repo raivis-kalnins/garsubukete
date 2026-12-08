@@ -1,7 +1,7 @@
 /**
  * BBuilder Front-End Editor — Interactivity API Store
  */
-import { store, getContext, getElement } from '@wordpress/interactivity';
+import { store, getContext, getElement, withSyncEvent } from '@wordpress/interactivity';
 
 store( 'wp-bbuilder-frontend-editor', {
   state: {
@@ -9,48 +9,55 @@ store( 'wp-bbuilder-frontend-editor', {
     originalHTML: '',
     originalOuterHTML: '',
     currentAlign: '',
+    isTextField: false,
   },
 
   actions: {
-    editBlock( event ) {
-      if ( event && event.target && event.target.closest( '.wpbb-fie-inline-toolbar, .wpbb-fie-savebar' ) ) {
-        return;
-      }
-
+    editBlock: withSyncEvent( ( event ) => {
       const ctx = getContext();
       const { state } = store( 'wp-bbuilder-frontend-editor' );
-      const el = getElement();
-      const inner = wpbbFieFindEditableElement( el.ref );
-      if ( ! inner ) return;
+      const { ref } = getElement();
+      if ( event.target.closest( '.wpbb-fie-block' ) !== ref ) return;
 
-      if ( state.isEditing && state.activeBlockIndex === ctx.blockIndex ) {
-        inner.focus();
-        wpbbFiePositionInlineToolbar();
-        wpbbFieUpdateAlignmentButtons( state.currentAlign );
+      const inner = wpbbFieFindEditableElement( ref, ctx.editableSelector );
+      if ( ! inner || ( ctx.editableSelector && ! inner.contains( event.target ) ) ) return;
+
+      if ( state.isEditing ) {
+        if ( state.activeBlockIndex === ctx.blockIndex && event.target.closest( 'a' ) ) {
+          event.preventDefault();
+        }
         return;
       }
 
-      if ( state.isEditing && state.activeBlockIndex !== ctx.blockIndex ) {
-        return;
+      // Keep links in the block editable without navigating on the first click.
+      if ( event.target.closest( 'a' ) ) {
+        event.preventDefault();
       }
+      const selection = window.getSelection();
+      const range = wpbbFieRangeAtClick( inner, selection, event );
 
       state.activeBlockIndex = ctx.blockIndex;
       state.originalHTML = inner.innerHTML;
       state.originalOuterHTML = inner.outerHTML;
       state.currentAlign = wpbbFieGetAlignment( inner );
+      state.isTextField = Boolean( ctx.editableSelector );
       state.isEditing = true;
       state.message = '';
 
       ctx.active = true;
-      inner.contentEditable = 'true';
+      inner.contentEditable = ctx.blockIndex === 'title' ? 'plaintext-only' : 'true';
       inner.classList.add( 'wpbb-fie-editable-element' );
-      inner.focus();
-      wpbbFieSelectEditable( inner );
+      inner.focus( { preventScroll: true } );
+      if ( selection ) {
+        selection.removeAllRanges();
+        selection.addRange( range );
+      }
+
       setTimeout( () => {
         wpbbFiePositionInlineToolbar();
         wpbbFieUpdateAlignmentButtons( state.currentAlign );
       }, 0 );
-    },
+    } ),
 
     formatInline( event ) {
       if ( event ) {
@@ -120,19 +127,19 @@ store( 'wp-bbuilder-frontend-editor', {
       state.isSaving = true;
       state.message = '';
 
+      const isPageTitle = state.activeBlockIndex === 'title';
+      const changes = isPageTitle
+        ? { title: inner.innerText }
+        : { blockIndex: state.activeBlockIndex, newContent: inner.innerHTML, newHTML: wpbbFieGetCleanOuterHTML( inner ) };
+
       try {
-        const resp = await fetch( state.endpoint, {
+        const resp = await fetch( isPageTitle ? state.titleEndpoint : state.endpoint, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'X-WP-Nonce': state.restNonce,
           },
-          body: JSON.stringify( {
-            postId: state.postId,
-            blockIndex: state.activeBlockIndex,
-            newContent: inner.innerHTML,
-            newHTML: wpbbFieGetCleanOuterHTML( inner ),
-          } ),
+          body: JSON.stringify( { postId: state.postId, ...changes } ),
         } );
 
         if ( ! resp.ok ) {
@@ -140,6 +147,10 @@ store( 'wp-bbuilder-frontend-editor', {
           throw new Error( err.message || 'Save failed' );
         }
 
+        if ( isPageTitle ) {
+          const saved = await resp.json();
+          inner.textContent = saved.title;
+        }
         inner.contentEditable = 'false';
         inner.classList.remove( 'wpbb-fie-editable-element' );
         state.message = 'Saved';
@@ -164,9 +175,9 @@ store( 'wp-bbuilder-frontend-editor', {
   },
 } );
 
-function wpbbFieFindEditableElement( blockEl ) {
+function wpbbFieFindEditableElement( blockEl, selector = 'p, h1, h2, h3, h4, h5, h6, li, blockquote, pre' ) {
   if ( ! blockEl ) return null;
-  return blockEl.querySelector( 'p, h1, h2, h3, h4, h5, h6, li, blockquote, pre' );
+  return blockEl.querySelector( selector );
 }
 
 function wpbbFieGetActiveEditable() {
@@ -185,14 +196,29 @@ function wpbbFieGetCleanOuterHTML( editable ) {
   return clone.outerHTML;
 }
 
-function wpbbFieSelectEditable( editable ) {
-  if ( ! editable || ! window.getSelection || ! document.createRange ) return;
+function wpbbFieRangeAtClick( editable, selection, event ) {
+  if ( selection && selection.rangeCount && ! selection.isCollapsed &&
+    editable.contains( selection.anchorNode ) && editable.contains( selection.focusNode ) ) {
+    return selection.getRangeAt( 0 ).cloneRange();
+  }
+
   const range = document.createRange();
+  const { clientX, clientY } = event;
+  if ( event.detail > 0 ) {
+    const position = document.caretPositionFromPoint?.( clientX, clientY );
+    if ( position && editable.contains( position.offsetNode ) ) {
+      range.setStart( position.offsetNode, position.offset );
+      return range;
+    }
+    const pointRange = document.caretRangeFromPoint?.( clientX, clientY );
+    if ( pointRange && editable.contains( pointRange.startContainer ) ) {
+      return pointRange;
+    }
+  }
+
   range.selectNodeContents( editable );
   range.collapse( false );
-  const selection = window.getSelection();
-  selection.removeAllRanges();
-  selection.addRange( range );
+  return range;
 }
 
 function wpbbFieGetAlignment( editable ) {
@@ -223,7 +249,7 @@ function wpbbFieUpdateAlignmentButtons( align ) {
 function wpbbFiePositionInlineToolbar() {
   const toolbar = document.querySelector( '.wpbb-fie-inline-toolbar' );
   const activeEl = document.querySelector( '.wpbb-fie-active' );
-  if ( ! toolbar || ! activeEl ) return;
+  if ( ! toolbar || ! activeEl || activeEl.querySelector( '[contenteditable="plaintext-only"]' ) ) return;
 
   toolbar.classList.add( 'wpbb-fie-inline-toolbar-visible' );
   const rect = activeEl.getBoundingClientRect();
@@ -257,6 +283,7 @@ function wpbbFieResetState( state ) {
   state.originalHTML = '';
   state.originalOuterHTML = '';
   state.currentAlign = '';
+  state.isTextField = false;
 }
 
 window.addEventListener( 'scroll', wpbbFiePositionInlineToolbar, { passive: true } );

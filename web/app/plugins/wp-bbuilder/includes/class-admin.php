@@ -63,6 +63,27 @@ final class WPBB_Admin {
             'smtpDisabledText' => __('SMTP is still disabled for real site emails. Tick "Enable SMTP for all site emails" and save the settings.', 'wp-bbuilder'),
         ]) . ';', 'before');
     }
+    private function render_translations(string $title, string $option, array $translations, array $fields) {
+        $slugs = function_exists('pll_languages_list') ? pll_languages_list(['fields' => 'slug']) : [];
+        if (!$slugs) {
+            return;
+        }
+        $names = pll_languages_list(['fields' => 'name']);
+        ?>
+        <h3><?php echo esc_html($title); ?></h3>
+        <p class="description"><?php esc_html_e('Leave a field blank to use the default text for that language.', 'wp-bbuilder'); ?></p>
+        <?php foreach ($slugs as $index => $language) : ?>
+            <details>
+                <summary><?php echo esc_html($names[$index] ?? $language); ?></summary>
+                <?php foreach ($fields as $key => $label) : ?>
+                    <p><label><?php echo esc_html($label); ?><br>
+                        <input type="text" name="wpbb_settings[<?php echo esc_attr($option); ?>][<?php echo esc_attr($language); ?>][<?php echo esc_attr($key); ?>]" value="<?php echo esc_attr($translations[$language][$key] ?? ''); ?>">
+                    </label></p>
+                <?php endforeach; ?>
+            </details>
+        <?php endforeach;
+    }
+
     public function render() {
         $opts = wp_parse_args(get_option('wpbb_settings', []), wpbb_defaults());
         ?>
@@ -262,11 +283,12 @@ final class WPBB_Admin {
                     </div>
                     <div class="wpbb-card" id="chat">
                         <h2><?php esc_html_e('WhatsApp chat', 'wp-bbuilder'); ?></h2>
-                        <p class="description"><?php esc_html_e('Connect a WhatsApp profile and show a compact circular floating icon. The icon expands on hover/focus, then links to mobile WhatsApp chat.', 'wp-bbuilder'); ?></p>
+                        <p class="description"><?php esc_html_e('The floating button opens a panel with a link to your WhatsApp chat. Enter the phone number with its country code.', 'wp-bbuilder'); ?></p>
                         <label class="wpbb-check"><input type="checkbox" name="wpbb_settings[whatsapp_enabled]" value="1" <?php checked(!empty($opts['whatsapp_enabled'])); ?>> <?php esc_html_e('Enable floating WhatsApp profile button', 'wp-bbuilder'); ?></label>
                         <p><label><?php esc_html_e('Profile label', 'wp-bbuilder'); ?><br><input type="text" name="wpbb_settings[whatsapp_profile_name]" value="<?php echo esc_attr($opts['whatsapp_profile_name'] ?? 'WhatsApp'); ?>" placeholder="Pro22 WhatsApp"></label></p>
-                        <p><label><?php esc_html_e('Mobile WhatsApp phone number', 'wp-bbuilder'); ?><br><input type="text" name="wpbb_settings[whatsapp_phone]" value="<?php echo esc_attr($opts['whatsapp_phone']); ?>" placeholder="44752641616"></label></p>
+                        <p><label><?php esc_html_e('Mobile WhatsApp phone number', 'wp-bbuilder'); ?><br><input type="text" inputmode="tel" name="wpbb_settings[whatsapp_phone]" value="<?php echo esc_attr($opts['whatsapp_phone']); ?>" placeholder="44752641616"></label></p>
                         <p><label><?php esc_html_e('Default chat message', 'wp-bbuilder'); ?><br><input type="text" name="wpbb_settings[whatsapp_message]" value="<?php echo esc_attr($opts['whatsapp_message']); ?>"></label></p>
+                        <?php $this->render_translations(__('WhatsApp chat translations', 'wp-bbuilder'), 'whatsapp_translations', $opts['whatsapp_translations'], WPBB_WhatsApp::translation_fields()); ?>
                         <p><label><?php esc_html_e('Position', 'wp-bbuilder'); ?><br>
                             <select name="wpbb_settings[whatsapp_position]">
                                 <option value="bottom-right" <?php selected($opts['whatsapp_position'], 'bottom-right'); ?>>bottom-right</option>
@@ -333,9 +355,11 @@ final class WPBB_Admin {
                     <div class="wpbb-card" id="cookie">
                         <h2><?php esc_html_e('Cookie consent + analytics', 'wp-bbuilder'); ?></h2>
                         <label class="wpbb-check"><input type="checkbox" name="wpbb_settings[cookie_consent_enabled]" value="1" <?php checked(!empty($opts['cookie_consent_enabled'])); ?>><span><?php esc_html_e('Enable cookie consent banner', 'wp-bbuilder'); ?></span></label>
+                        <p class="description"><?php esc_html_e('When enabled, analytics head code is withheld until a visitor accepts cookies.', 'wp-bbuilder'); ?></p>
                         <p><label><?php esc_html_e('Banner text', 'wp-bbuilder'); ?><br><input type="text" name="wpbb_settings[cookie_consent_text]" value="<?php echo esc_attr($opts['cookie_consent_text']); ?>"></label></p>
                         <p><label><?php esc_html_e('Accept button text', 'wp-bbuilder'); ?><br><input type="text" name="wpbb_settings[cookie_accept_text]" value="<?php echo esc_attr($opts['cookie_accept_text']); ?>"></label></p>
                         <p><label><?php esc_html_e('Reject button text', 'wp-bbuilder'); ?><br><input type="text" name="wpbb_settings[cookie_reject_text]" value="<?php echo esc_attr($opts['cookie_reject_text']); ?>"></label></p>
+                        <?php $this->render_translations(__('Cookie banner translations', 'wp-bbuilder'), 'cookie_translations', $opts['cookie_translations'], WPBB_Cookie_Consent::translation_fields()); ?>
                         <p><label><?php esc_html_e('Policy URL', 'wp-bbuilder'); ?><br><input type="url" name="wpbb_settings[cookie_policy_url]" value="<?php echo esc_attr($opts['cookie_policy_url']); ?>"></label></p>
                         <p><label><?php esc_html_e('Banner position', 'wp-bbuilder'); ?><br>
                             <select name="wpbb_settings[cookie_position]">
@@ -345,11 +369,11 @@ final class WPBB_Admin {
                         </label></p>
                         <p><label><?php esc_html_e('Banner background', 'wp-bbuilder'); ?><br><input type="color" name="wpbb_settings[cookie_bg]" value="<?php echo esc_attr($opts['cookie_bg']); ?>"></label></p>
                         <p><label><?php esc_html_e('Banner text color', 'wp-bbuilder'); ?><br><input type="color" name="wpbb_settings[cookie_text_color]" value="<?php echo esc_attr($opts['cookie_text_color']); ?>"></label></p>
-                        <p><label><?php esc_html_e('Button background', 'wp-bbuilder'); ?><br><input type="color" name="wpbb_settings[cookie_button_bg]" value="<?php echo esc_attr($opts['cookie_button_bg']); ?>"></label></p>
+                        <p><label><?php esc_html_e('Accept button background', 'wp-bbuilder'); ?><br><input type="color" name="wpbb_settings[cookie_button_bg]" value="<?php echo esc_attr($opts['cookie_button_bg']); ?>"></label></p>
                         <p><label><?php esc_html_e('Button text color', 'wp-bbuilder'); ?><br><input type="color" name="wpbb_settings[cookie_button_text]" value="<?php echo esc_attr($opts['cookie_button_text']); ?>"></label></p>
                         <label class="wpbb-check"><input type="checkbox" name="wpbb_settings[google_analytics_enabled]" value="1" <?php checked(!empty($opts['google_analytics_enabled'])); ?>><span><?php esc_html_e('Enable Google Analytics head code', 'wp-bbuilder'); ?></span></label>
                         <p><label><?php esc_html_e('Google Analytics head code', 'wp-bbuilder'); ?><br><textarea name="wpbb_settings[google_analytics_head]" rows="6"><?php echo esc_textarea($opts['google_analytics_head']); ?></textarea></label></p>
-                        <p class="description"><?php esc_html_e('Optional and off by default.', 'wp-bbuilder'); ?></p>
+                        <p class="description"><?php esc_html_e('Optional and off by default. Supports GA and GTM scripts; disable cookie consent only if your site has another consent manager.', 'wp-bbuilder'); ?></p>
                     </div>
 
                     <div class="wpbb-card" id="core">
@@ -419,6 +443,12 @@ final class WPBB_Admin {
                     <div class="wpbb-card" id="login-security">
                         <h2><?php esc_html_e('Login and Admin Security', 'wp-bbuilder'); ?></h2>
                         <p class="description"><?php esc_html_e('Move login entry-point controls out of the theme and keep them managed by BBuilder.', 'wp-bbuilder'); ?></p>
+                        <div class="wpbb-subsettings" id="launch-protection">
+                            <h3><?php esc_html_e('Frontend password protection', 'wp-bbuilder'); ?></h3>
+                            <label class="wpbb-check"><input type="checkbox" name="wpbb_settings[launch_protection_enabled]" value="1" <?php checked(!empty($opts['launch_protection_enabled'])); ?>> <?php esc_html_e('Require a preview password', 'wp-bbuilder'); ?></label>
+                            <p><label><?php esc_html_e('Set or change preview password', 'wp-bbuilder'); ?><br><input type="password" name="wpbb_settings[launch_password]" autocomplete="new-password" maxlength="512"></label></p>
+                            <p class="description"><?php esc_html_e('Leave the password field blank to keep the current password. When the shop goes live, clear the checkbox and save. Signed-in editors and shop managers can preview the store directly.', 'wp-bbuilder'); ?></p>
+                        </div>
                         <label class="wpbb-check"><input type="checkbox" name="wpbb_settings[redirect_wp_admin_home]" value="1" <?php checked(!empty($opts['redirect_wp_admin_home'])); ?>> <?php esc_html_e('Redirect /wp-admin to homepage for logged-out users', 'wp-bbuilder'); ?></label>
                         <label class="wpbb-check"><input type="checkbox" name="wpbb_settings[enable_custom_login_slug]" value="1" <?php checked(!empty($opts['enable_custom_login_slug'])); ?>> <?php esc_html_e('Enable custom login slug', 'wp-bbuilder'); ?></label>
                         <p><label><?php esc_html_e('Custom login slug', 'wp-bbuilder'); ?><br><input type="text" name="wpbb_settings[custom_login_slug]" value="<?php echo esc_attr($opts['custom_login_slug'] ?? 'wp-admin'); ?>" placeholder="wp-admin"></label></p>
@@ -499,7 +529,6 @@ final class WPBB_Admin {
                 break;
             }
         }
-        if ($legacy['username'] === '') $legacy['username'] = 'garillaprizes';
         return $legacy;
     }
 
@@ -531,13 +560,13 @@ final class WPBB_Admin {
                 <div class="wpbb-admin-grid">
                     <div class="wpbb-card">
                         <h2><?php esc_html_e('Instagram', 'wp-bbuilder'); ?></h2>
-                        <p><label><?php esc_html_e('Username', 'wp-bbuilder'); ?><br><input type="text" name="wpbb_soc_feed_connections[instagram][username]" value="<?php echo esc_attr($connections['instagram']['username'] ?? ''); ?>" placeholder="garillaprizes"></label></p>
+                        <p><label><?php esc_html_e('Username', 'wp-bbuilder'); ?><br><input type="text" name="wpbb_soc_feed_connections[instagram][username]" value="<?php echo esc_attr($connections['instagram']['username'] ?? ''); ?>"></label></p>
                         <p><label><?php esc_html_e('Access token', 'wp-bbuilder'); ?><br><input type="password" name="wpbb_soc_feed_connections[instagram][accessToken]" value="<?php echo esc_attr($connections['instagram']['accessToken'] ?? ''); ?>"></label></p>
                         <p><a class="button" href="https://developers.facebook.com/docs/instagram-basic-display-api" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Connect / renew Instagram token', 'wp-bbuilder'); ?></a></p>
                     </div>
                     <div class="wpbb-card">
                         <h2><?php esc_html_e('TikTok', 'wp-bbuilder'); ?></h2>
-                        <p><label><?php esc_html_e('Username', 'wp-bbuilder'); ?><br><input type="text" name="wpbb_soc_feed_connections[tiktok][username]" value="<?php echo esc_attr($connections['tiktok']['username'] ?? ''); ?>" placeholder="garillaprizes"></label></p>
+                        <p><label><?php esc_html_e('Username', 'wp-bbuilder'); ?><br><input type="text" name="wpbb_soc_feed_connections[tiktok][username]" value="<?php echo esc_attr($connections['tiktok']['username'] ?? ''); ?>"></label></p>
                         <p><label><?php esc_html_e('OpenID', 'wp-bbuilder'); ?><br><input type="text" name="wpbb_soc_feed_connections[tiktok][openId]" value="<?php echo esc_attr($connections['tiktok']['openId'] ?? ''); ?>"></label></p>
                         <p><label><?php esc_html_e('Access token', 'wp-bbuilder'); ?><br><input type="password" name="wpbb_soc_feed_connections[tiktok][accessToken]" value="<?php echo esc_attr($connections['tiktok']['accessToken'] ?? ''); ?>"></label></p>
                         <p><label><?php esc_html_e('Refresh token', 'wp-bbuilder'); ?><br><input type="password" name="wpbb_soc_feed_connections[tiktok][refreshToken]" value="<?php echo esc_attr($connections['tiktok']['refreshToken'] ?? ''); ?>"></label></p>
@@ -548,6 +577,7 @@ final class WPBB_Admin {
                     <div class="wpbb-card">
                         <h2><?php esc_html_e('Facebook', 'wp-bbuilder'); ?></h2>
                         <p><label><?php esc_html_e('Page username/slug', 'wp-bbuilder'); ?><br><input type="text" name="wpbb_soc_feed_connections[facebook][username]" value="<?php echo esc_attr($connections['facebook']['username'] ?? ''); ?>"></label></p>
+                        <p class="description"><?php esc_html_e('The Public Facebook timeline source uses this page slug. Page ID and access token are for API mode.', 'wp-bbuilder'); ?></p>
                         <p><label><?php esc_html_e('Page ID', 'wp-bbuilder'); ?><br><input type="text" name="wpbb_soc_feed_connections[facebook][pageId]" value="<?php echo esc_attr($connections['facebook']['pageId'] ?? ''); ?>"></label></p>
                         <p><label><?php esc_html_e('Page access token', 'wp-bbuilder'); ?><br><input type="password" name="wpbb_soc_feed_connections[facebook][accessToken]" value="<?php echo esc_attr($connections['facebook']['accessToken'] ?? ''); ?>"></label></p>
                         <p><a class="button" href="https://developers.facebook.com/docs/pages/access-tokens" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Connect / renew Facebook token', 'wp-bbuilder'); ?></a></p>

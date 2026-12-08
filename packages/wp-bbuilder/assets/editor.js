@@ -2627,7 +2627,7 @@
   registerBlockType('wpbb/soc-feed', {
     title:'Soc Feed', icon:'rss', category:'wpbb',
     attributes:{
-      platform:{type:'string',default:'instagram'}, sourceMode:{type:'string',default:'instagram_api'}, title:{type:'string',default:'Instagram'}, headingTag:{type:'string',default:'h2'}, username:{type:'string',default:''}, pageId:{type:'string',default:''}, accessToken:{type:'string',default:''}, refreshToken:{type:'string',default:''}, clientKey:{type:'string',default:''}, openId:{type:'string',default:''}, shortcode:{type:'string',default:''}, html:{type:'string',default:''}, itemsJson:{type:'string',default:''}, buttonText:{type:'string',default:'Follow'}, buttonUrl:{type:'string',default:''}, limit:{type:'number',default:8}, slidesDesktop:{type:'number',default:4}, slidesTablet:{type:'number',default:2}, slidesMobile:{type:'number',default:1}, mobileStack:{type:'boolean',default:false}, mobileFeedCount:{type:'number',default:3}, spaceBetween:{type:'number',default:28}, loop:{type:'boolean',default:false}, autoplay:{type:'boolean',default:false}, navigation:{type:'boolean',default:true}, pagination:{type:'boolean',default:true}, centered:{type:'boolean',default:true}, cardRadius:{type:'string',default:'20px'}, imageRatio:{type:'string',default:'1 / 1'}, customClasses:{type:'string',default:''}, useSavedConnection:{type:'boolean',default:true}
+      platform:{type:'string',default:'instagram'}, sourceMode:{type:'string',default:'instagram_api'}, title:{type:'string',default:'Instagram'}, headingTag:{type:'string',default:'h2'}, username:{type:'string',default:''}, pageId:{type:'string',default:''}, accessToken:{type:'string',default:''}, refreshToken:{type:'string',default:''}, clientKey:{type:'string',default:''}, openId:{type:'string',default:''}, shortcode:{type:'string',default:''}, html:{type:'string',default:''}, itemsJson:{type:'string',default:''}, buttonText:{type:'string',default:'Follow'}, buttonUrl:{type:'string',default:''}, limit:{type:'number',default:8}, slidesDesktop:{type:'number',default:4}, slidesTablet:{type:'number',default:2}, slidesMobile:{type:'number',default:1}, mobileStack:{type:'boolean',default:false}, mobileFeedCount:{type:'number',default:3}, spaceBetween:{type:'number',default:28}, loop:{type:'boolean',default:false}, autoplay:{type:'boolean',default:false}, navigation:{type:'boolean',default:true}, pagination:{type:'boolean',default:true}, centered:{type:'boolean',default:true}, cardRadius:{type:'string',default:'20px'}, imageRatio:{type:'string',default:'1 / 1'}, customClasses:{type:'string',default:''}, showCaptions:{type:'boolean',default:false}, useSavedConnection:{type:'boolean',default:true}
     },
     edit:function(props){
       var a=props.attributes;
@@ -2635,7 +2635,7 @@
       var sourceOptions={
         instagram:[{label:'Instagram API / saved connection',value:'instagram_api'},{label:'Manual JSON',value:'manual'},{label:'Shortcode',value:'shortcode'},{label:'HTML',value:'html'}],
         tiktok:[{label:'TikTok API / saved connection',value:'tiktok_api'},{label:'Manual JSON',value:'manual'},{label:'Shortcode',value:'shortcode'},{label:'HTML',value:'html'}],
-        facebook:[{label:'Facebook API / saved connection',value:'facebook_api'},{label:'Manual JSON',value:'manual'},{label:'Shortcode',value:'shortcode'},{label:'HTML',value:'html'}]
+        facebook:[{label:'Public Facebook timeline',value:'facebook_page'},{label:'Facebook API / saved connection',value:'facebook_api'},{label:'Manual JSON',value:'manual'},{label:'Shortcode',value:'shortcode'},{label:'HTML',value:'html'}]
       };
       function set(k,v){ var o={}; o[k]=v; props.setAttributes(o); }
       function defaultSource(p){ return p==='instagram'?'instagram_api':(p==='tiktok'?'tiktok_api':'facebook_api'); }
@@ -2643,6 +2643,7 @@
       var opts=sourceOptions[platform]||sourceOptions.instagram;
       var mode=a.sourceMode||defaultSource(platform);
       var isApi=(mode==='instagram_api'||mode==='tiktok_api'||mode==='facebook_api');
+      var isFacebookPage=mode==='facebook_page';
       var ajaxPreviewState=useState(null);
       var ajaxPreviewItems=ajaxPreviewState[0];
       var setAjaxPreviewItems=ajaxPreviewState[1];
@@ -2733,7 +2734,9 @@
           .catch(function(){});
         return function(){ active=false; };
       },[ajaxPreviewKey]);
-      var previewItems=(mode==='manual' ? wpbbSocFeedPreviewItems(a.itemsJson||'') : (isApi ? wpbbSocFeedSavedPreviewItems() : [])).slice(0, previewLimit);
+      var manualItems=wpbbSocFeedPreviewItems(a.itemsJson||'');
+      var apiItems=isApi ? wpbbSocFeedSavedPreviewItems() : [];
+      var previewItems=(mode==='manual' || (mode==='facebook_api' && !apiItems.length) ? manualItems : apiItems).slice(0, previewLimit);
       var previewCols=Math.max(1, Math.min(6, Number(a.slidesDesktop)||4));
       var feedSlideState=useState(0);
       var feedSlideIndex=Number(feedSlideState[0])||0;
@@ -2767,25 +2770,30 @@
       previewStyle['--wpbb-soc-feed-preview-basis']=previewSlideBasis;
       var previewSlideStyle={flex:'0 0 '+previewSlideBasis,maxWidth:previewSlideBasis,minWidth:0};
       var allPreviewSlides=previewItems.length ? previewItems.map(function(item,idx){
-        var img=el('img',{key:'img',src:item.mediaUrl,alt:item.caption||wpbbSocFeedPlatformText()+' item'});
-        return el('div',{key:'slide-'+idx,className:'swiper-slide',style:previewSlideStyle},el('article',{className:'wpbb-soc-feed__card'}, item.permalink ? el('a',{href:item.permalink,target:'_blank',rel:'noopener noreferrer',onClick:function(e){e.preventDefault();}},img) : img));
+        var showCaption=a.showCaptions && item.caption;
+        var content=[
+          el('img',{key:'img',src:item.mediaUrl,alt:showCaption?'':(item.caption||wpbbSocFeedPlatformText()+' item')}),
+          showCaption ? el('span',{key:'caption',className:'wpbb-soc-feed__caption'},item.caption) : null
+        ];
+        return el('div',{key:'slide-'+idx,className:'swiper-slide',style:previewSlideStyle},el('article',{className:'wpbb-soc-feed__card'}, item.permalink ? el('a',{href:item.permalink,target:'_blank',rel:'noopener noreferrer',onClick:function(e){e.preventDefault();}},content) : content));
       }) : [el('div',{key:'empty',className:'wpbb-soc-feed__editor-empty'},[
         wpbbPreviewSocialIcon(platform),
-        el('strong',{key:'title'}, isApi ? 'No saved '+wpbbSocFeedPlatformText()+' preview yet' : 'No manual feed items yet'),
-        el('span',{key:'text'}, isApi ? 'Save credentials or open the front-end once to refresh the real feed cache.' : 'Add JSON items to preview the manual feed.')
+        el('strong',{key:'title'}, isFacebookPage ? 'Public Facebook timeline' : (isApi ? 'No saved '+wpbbSocFeedPlatformText()+' preview yet' : 'No manual feed items yet')),
+        el('span',{key:'text'}, isFacebookPage ? 'The timeline appears on the published page. Leave the page slug blank to use the saved Facebook connection.' : (isApi ? 'Save credentials or open the front-end once to refresh the real feed cache.' : 'Add JSON items to preview the manual feed.'))
       ])];
       var previewSlides=previewItems.length ? allPreviewSlides.slice(feedSlideIndex, feedSlideIndex + visiblePreviewCount) : allPreviewSlides;
       return el(wp.element.Fragment,{}, el(InspectorControls,{},[
         el(PanelBody,{title:'Soc Feed settings',initialOpen:true},[
           el(SelectControl,{key:'platform',label:'Platform',value:platform,options:[{label:'Instagram',value:'instagram'},{label:'TikTok',value:'tiktok'},{label:'Facebook',value:'facebook'}],onChange:function(v){ props.setAttributes({platform:v,title:defaultTitle(v),sourceMode:defaultSource(v),buttonText:'Follow on '+defaultTitle(v)}); }}),
           el(SelectControl,{key:'sourceMode',label:'Source mode',value:mode,options:opts,onChange:function(v){set('sourceMode',v);}}),
-          isApi ? el('p',{key:'connectHelp',className:'components-base-control__help wpbb-soc-feed-connect-help'},[el('a',{className:'components-button is-primary',href:(window.wpbbEditor && wpbbEditor.socFeedConnectionsUrl) ? wpbbEditor.socFeedConnectionsUrl : '#',target:'_blank',rel:'noopener noreferrer'},'Connect / manage saved feed credentials')]) : null,
+          isApi || isFacebookPage ? el('p',{key:'connectHelp',className:'components-base-control__help wpbb-soc-feed-connect-help'},[el('a',{className:'components-button is-primary',href:(window.wpbbEditor && wpbbEditor.socFeedConnectionsUrl) ? wpbbEditor.socFeedConnectionsUrl : '#',target:'_blank',rel:'noopener noreferrer'},'Connect / manage saved feed credentials')]) : null,
           isApi ? el('p',{key:'connectNote',className:'components-base-control__help'},'This block uses the saved site connection. Keep usernames and tokens in Settings → Social Feed Connections so the same page source works on localhost, staging, and live.') : null,
           el(TextControl,{key:'title',label:'Title',value:a.title||'',onChange:function(v){set('title',v);}}),
           !isApi ? el(TextControl,{key:'username',label:platform==='facebook'?'Facebook username or page slug':'Username',value:a.username||'',onChange:function(v){set('username',v);}}) : null,
           mode==='shortcode' ? el(TextareaControl,{key:'shortcode',label:'Shortcode',value:a.shortcode||'',onChange:function(v){set('shortcode',v);}}) : null,
           mode==='html' ? el(TextareaControl,{key:'html',label:'HTML',value:a.html||'',onChange:function(v){set('html',v);}}) : null,
-          mode==='manual' ? el(TextareaControl,{key:'itemsJson',label:'Manual items JSON',help:'Only used in Manual JSON source mode. API modes use saved connections or legacy real cached items, not custom fallback images.',value:a.itemsJson||'',onChange:function(v){set('itemsJson',v);}}) : null,
+          mode==='manual' || mode==='facebook_api' ? el(TextareaControl,{key:'itemsJson',label:mode==='manual'?'Manual items JSON':'Saved Facebook cards (JSON)',help:mode==='facebook_api'?'Displayed when the connected Facebook API does not return posts.':'Enter the images, captions and links for the carousel.',value:a.itemsJson||'',onChange:function(v){set('itemsJson',v);}}) : null,
+          el(ToggleControl,{key:'showCaptions',label:'Show captions under photos',checked:!!a.showCaptions,onChange:function(v){set('showCaptions',v);}}),
           el(TextControl,{key:'buttonText',label:'Button text',value:a.buttonText||'',onChange:function(v){set('buttonText',v);}}),
           el(TextControl,{key:'buttonUrl',label:'Button URL',value:a.buttonUrl||'',onChange:function(v){set('buttonUrl',v);}})
         ]),
@@ -2883,6 +2891,7 @@
       function addSlide(){ var next=slides.slice(); next.push({type:'card',eyebrow:'',title:'New slide',text:'',image:'',buttonText:'',buttonUrl:''}); saveSlides(next); }
       function removeSlide(i){ var next=slides.slice(); next.splice(i,1); saveSlides(next); }
       var fromPosts = props.attributes.slideSource === 'posts';
+      var isHomeHero = props.attributes.className === 'gb-home-swiper';
       return el(wp.element.Fragment,{},
         el(InspectorControls,{},el(PanelBody,{title:'Swiper settings',initialOpen:true},[
           el(SelectControl,{key:'source',label:'Slide source',value:fromPosts?'posts':'manual',options:[{label:'Manual slides',value:'manual'},{label:'Latest posts',value:'posts'}],onChange:function(v){props.setAttributes({slideSource:v});}}),
@@ -2904,6 +2913,7 @@
           el(ToggleControl,{key:'nav',label:'Navigation',checked:props.attributes.showNavigation!==false,onChange:function(v){props.setAttributes({showNavigation:v});}}),
           el(SelectControl,{key:'style',label:'Style hook',value:props.attributes.demoStyle||'cards',options:[{label:'Cards',value:'cards'},{label:'Hero',value:'hero'},{label:'Gallery',value:'gallery'},{label:'Logos / partners',value:'logos'},{label:'Editorial',value:'editorial'},{label:'Minimal',value:'minimal'}],onChange:function(v){props.setAttributes({demoStyle:v});}})
         ].concat(fromPosts ? [] : slides.map(function(slide,index){
+          var shopButton = isHomeHero && slide.type === 'hero';
           return el('div',{key:'slide'+index,className:'wpbb-mini-card'},[
             el(SelectControl,{key:'type',label:'Type',value:slide.type||'card',options:[{label:'Hero',value:'hero'},{label:'Packaging',value:'packaging'},{label:'Card',value:'card'},{label:'Text',value:'text'},{label:'Video',value:'video'}],onChange:function(v){updateSlide(index,'type',v);}}),
             el(TextControl,{key:'eyebrow',label:'Eyebrow',value:slide.eyebrow||'',onChange:function(v){updateSlide(index,'eyebrow',v);}}),
@@ -2914,9 +2924,9 @@
             el(TextControl,{key:'image',label:'Image URL (optional fallback)',value:slide.image||'',onChange:function(v){updateSlide(index,'image',v);}}),
             slide.type==='video' ? el(TextControl,{key:'video',label:'Video URL',value:slide.video||'',onChange:function(v){updateSlide(index,'video',v);}}) : null,
             el(TextControl,{key:'buttonText',label:'Button text',value:slide.buttonText||'',onChange:function(v){updateSlide(index,'buttonText',v);}}),
-            el(TextControl,{key:'buttonUrl',label:'Button URL',value:slide.buttonUrl||'',onChange:function(v){updateSlide(index,'buttonUrl',v);}}),
-            el(TextControl,{key:'secondaryText',label:'Secondary button text',value:slide.secondaryText||'',onChange:function(v){updateSlide(index,'secondaryText',v);}}),
-            el(TextControl,{key:'secondaryUrl',label:'Secondary button URL',value:slide.secondaryUrl||'',onChange:function(v){updateSlide(index,'secondaryUrl',v);}}),
+            el(TextControl,{key:'buttonUrl',label:'Button URL',value:slide.buttonUrl||'',help:shopButton?'Leave blank to link to the shop in the current language.':undefined,onChange:function(v){updateSlide(index,'buttonUrl',v);}}),
+            shopButton ? null : el(TextControl,{key:'secondaryText',label:'Secondary button text',value:slide.secondaryText||'',onChange:function(v){updateSlide(index,'secondaryText',v);}}),
+            shopButton ? null : el(TextControl,{key:'secondaryUrl',label:'Secondary button URL',value:slide.secondaryUrl||'',onChange:function(v){updateSlide(index,'secondaryUrl',v);}}),
             el(Button,{key:'rm',variant:'secondary',isDestructive:true,onClick:function(){removeSlide(index);}},'Remove slide')
           ]);
         })).concat(fromPosts ? [] : [el(Button,{key:'add',variant:'primary',onClick:addSlide},'Add slide')]))),

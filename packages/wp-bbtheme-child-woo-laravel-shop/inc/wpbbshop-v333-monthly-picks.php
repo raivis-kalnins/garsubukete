@@ -1,12 +1,6 @@
 <?php
 /**
- * WP BB Home & Garden 3.0.46
- * Monthly "3 picks" homepage promotion.
- *
- * The promotion replaces the large seasonal homepage advert only during the
- * configured month. Three WooCommerce products can be changed from
- * Appearance -> 3 izvēles mēneša piedāvājums. The public block only promotes
- * products that currently have an active WooCommerce sale price.
+ * WooCommerce product selection for the homepage monthly offer.
  */
 defined('ABSPATH') || exit;
 
@@ -15,7 +9,7 @@ if (!defined('WPBBSHOP_MONTHLY_PICKS_OPTION')) {
 }
 
 function wpbbshop_v333_monthly_current_month() {
-    return wp_date('Y-m', current_time('timestamp'));
+    return wp_date('Y-m');
 }
 
 function wpbbshop_v333_month_name($month, $case_name = 'dative', $is_en = false) {
@@ -73,10 +67,35 @@ function wpbbshop_v333_monthly_defaults() {
     );
 }
 
+function wpbbshop_v333_monthly_product_ids($settings) {
+    $values = $settings['product_ids'] ?? [
+        $settings['product_1'] ?? 0,
+        $settings['product_2'] ?? 0,
+        $settings['product_3'] ?? 0,
+    ];
+    return array_values(array_unique(array_filter(array_map('absint', (array) $values))));
+}
+
 function wpbbshop_v333_monthly_get_settings() {
-    $saved = get_option(WPBBSHOP_MONTHLY_PICKS_OPTION, array());
-    if (!is_array($saved)) { $saved = array(); }
-    return wp_parse_args($saved, wpbbshop_v333_monthly_defaults());
+    $saved = get_option(WPBBSHOP_MONTHLY_PICKS_OPTION, []);
+    return is_array($saved) ? wp_parse_args($saved, [
+        'enabled' => '1',
+        'month' => wpbbshop_v333_monthly_current_month(),
+        'custom_title' => '',
+        'titles' => [],
+    ]) : wpbbshop_v333_monthly_defaults();
+}
+
+function wpbbshop_v333_monthly_title(array $settings, string $language): string {
+    $title = $settings['titles'][$language] ?? ($language === 'lv' ? ($settings['custom_title'] ?? '') : '');
+    if ($title !== '' && !preg_match('/^\s*3\s*(izvēles|picks|things)\b/ui', $title)) {
+        return $title;
+    }
+    return garsu_bukete_text('Mēneša piedāvājums', 'Monthly offer', 'Предложение месяца', '', $language);
+}
+
+function wpbbshop_v333_monthly_is_active(array $settings): bool {
+    return !empty($settings['enabled']) && $settings['month'] === wpbbshop_v333_monthly_current_month();
 }
 
 function wpbbshop_v333_monthly_seed_once() {
@@ -96,17 +115,14 @@ function wpbbshop_v333_monthly_sanitize($input) {
         $month = wpbbshop_v333_monthly_current_month();
     }
     $out['month'] = $month;
-    $out['custom_title'] = isset($input['custom_title']) ? sanitize_text_field(wp_unslash($input['custom_title'])) : '';
-
-    $used = array();
-    for ($i = 1; $i <= 3; $i++) {
-        $key = 'product_' . $i;
-        $id = isset($input[$key]) ? absint($input[$key]) : 0;
-        if ($id && in_array($id, $used, true)) { $id = 0; }
-        if ($id && get_post_type($id) !== 'product') { $id = 0; }
-        if ($id) { $used[] = $id; }
-        $out[$key] = $id ? (string) $id : '';
+    $out['titles'] = [];
+    foreach (['lv', 'en', 'ru'] as $language) {
+        $out['titles'][$language] = sanitize_text_field($input['titles'][$language] ?? ($language === 'lv' ? ($input['custom_title'] ?? '') : ''));
     }
+    $out['product_ids'] = array_values(array_filter(
+        wpbbshop_v333_monthly_product_ids($input),
+        static fn ($id) => get_post_type($id) === 'product'
+    ));
     return $out;
 }
 
@@ -114,161 +130,66 @@ add_action('admin_init', function() {
     register_setting('wpbbshop_monthly_picks_group', WPBBSHOP_MONTHLY_PICKS_OPTION, array('sanitize_callback'=>'wpbbshop_v333_monthly_sanitize'));
 });
 
-add_action('admin_menu', function() {
-    add_theme_page('3 izvēles mēneša piedāvājums', '3 izvēles mēneša piedāvājums', 'manage_options', 'wpbbshop-monthly-picks', 'wpbbshop_v333_monthly_admin_page');
+add_action('admin_menu', function () {
+    $title = wpbbshop_v333_monthly_title([], strtolower(strtok(get_user_locale(), '_-')));
+    add_theme_page($title, $title, 'manage_options', 'wpbbshop-monthly-picks', 'wpbbshop_v333_monthly_admin_page');
 }, 30);
-
-function wpbbshop_v333_monthly_product_select($key, $label, $settings) {
-    $id = !empty($settings[$key]) ? absint($settings[$key]) : 0;
-    $product = $id && function_exists('wc_get_product') ? wc_get_product($id) : false;
-    $edit = $product ? get_edit_post_link($id, '') : '';
-    $step = preg_replace('/[^0-9]+/', '', $label);
-
-    echo '<div class="llmp-product-card">';
-    echo '<div class="llmp-product-head"><div><h3>' . esc_html($label) . '</h3><p>Izvēlies preci, kurai WooCommerce jau ir aktīva atlaide.</p></div><span class="llmp-product-badge">' . esc_html($step) . '</span></div>';
-    echo '<label class="screen-reader-text" for="ll-monthly-' . esc_attr($key) . '">' . esc_html($label) . '</label>';
-    echo '<select id="ll-monthly-' . esc_attr($key) . '" class="wc-product-search llmp-product-search" style="width:100%;max-width:100%;" name="' . esc_attr(WPBBSHOP_MONTHLY_PICKS_OPTION) . '[' . esc_attr($key) . ']" data-placeholder="Meklēt preci..." data-action="woocommerce_json_search_products" data-allow_clear="true">';
-    if ($product) {
-        echo '<option value="' . esc_attr($id) . '" selected="selected">' . esc_html(wp_strip_all_tags($product->get_formatted_name())) . '</option>';
-    }
-    echo '</select>';
-
-    echo '<div class="llmp-product-meta">';
-    if ($product) {
-        echo '<div class="llmp-product-name">' . esc_html(wp_strip_all_tags($product->get_formatted_name())) . '</div>';
-        if ($product->is_on_sale()) {
-            echo '<div class="llmp-notice is-success"><strong>Aktīva atlaide:</strong> ' . wp_kses_post($product->get_price_html()) . '</div>';
-        } else {
-            echo '<div class="llmp-notice is-warning"><strong>Nav aktīvas atlaides.</strong> Publiskajā blokā šī prece netiks rādīta, kamēr WooCommerce akcija nebūs aktīva.</div>';
-        }
-        if ($edit) {
-            echo '<p><a class="button button-secondary" href="' . esc_url($edit) . '">Atvērt preci un iestatīt akcijas cenu / datumus</a></p>';
-        }
-    } else {
-        echo '<div class="llmp-empty">Nav izvēlēta prece. Meklē pēc nosaukuma vai SKU.</div>';
-    }
-    echo '</div>';
-    echo '</div>';
-}
 
 function wpbbshop_v333_monthly_admin_page() {
     if (!current_user_can('manage_options')) { return; }
+
     $settings = wpbbshop_v333_monthly_get_settings();
-    $preview_title = !empty($settings['custom_title']) ? $settings['custom_title'] : '3 izvēles ' . wpbbshop_v333_month_name($settings['month'], 'dative', false) . ' iesaka';
+    $language = strtolower(strtok(get_user_locale(), '_-'));
+    $text = static fn ($lv, $en, $ru) => garsu_bukete_text($lv, $en, $ru, '', $language);
+    $option = WPBBSHOP_MONTHLY_PICKS_OPTION;
     ?>
-    <div class="wrap llmp-admin-wrap">
-      <style>
-        .llmp-admin-wrap{max-width:1280px;margin:18px 20px 0 2px}
-        .llmp-shell{display:flex;flex-direction:column;gap:20px}
-        .llmp-hero{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;padding:28px;border:1px solid #dbe6de;border-radius:22px;background:linear-gradient(135deg,#123d26 0%,#1c643a 56%,#2a8b4a 100%);color:#fff;box-shadow:0 18px 50px rgba(18,51,74,.08)}
-        .llmp-hero h1{margin:6px 0 10px;font-size:34px;line-height:1.05;font-weight:800;color:#fff}
-        .llmp-kicker{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.14);font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
-        .llmp-hero p{margin:0;max-width:780px;font-size:15px;line-height:1.6;color:rgba(255,255,255,.92)}
-        .llmp-preview-card{display:flex;flex-direction:column;justify-content:space-between;padding:18px 18px 16px;border-radius:18px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(4px)}
-        .llmp-preview-card strong{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#dbffcd}
-        .llmp-preview-card span{display:block;margin-top:8px;font-size:21px;line-height:1.2;font-weight:750;color:#fff}
-        .llmp-preview-card small{display:block;margin-top:10px;color:rgba(255,255,255,.76)}
-        .llmp-grid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px}
-        .llmp-panel{background:#fff;border:1px solid #d7e3db;border-radius:20px;padding:22px;box-shadow:0 12px 32px rgba(18,51,74,.05)}
-        .llmp-panel h2{margin:0 0 6px;font-size:21px;line-height:1.2}
-        .llmp-panel-intro{margin:0 0 18px;color:#5d6b76}
-        .llmp-field{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}
-        .llmp-field:last-child{margin-bottom:0}
-        .llmp-field>label,.llmp-panel legend{font-weight:700;color:#142836}
-        .llmp-field input[type=text],.llmp-field input[type=month]{width:100%;max-width:100%;min-height:46px;padding:0 14px;border:1px solid #cfd9df;border-radius:12px;background:#fff}
-        .llmp-field .description{margin:0;color:#6d7b86}
-        .llmp-switch{display:flex;align-items:flex-start;gap:12px;padding:14px 14px 12px;border:1px solid #dce8e0;border-radius:16px;background:#f8fbf8}
-        .llmp-switch input{margin-top:3px}
-        .llmp-switch strong{display:block;margin-bottom:2px}
-        .llmp-tips{display:grid;gap:10px;margin-top:16px}
-        .llmp-tip{padding:12px 14px;border-radius:14px;background:#f7faf8;border:1px solid #e2ebe5;color:#38505e}
-        .llmp-tip strong{display:block;margin-bottom:4px;color:#183143}
-        .llmp-products-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-        .llmp-product-card{display:flex;flex-direction:column;gap:14px;padding:18px;border:1px solid #dde7e1;border-radius:18px;background:linear-gradient(180deg,#fff 0%,#f7faf8 100%)}
-        .llmp-product-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
-        .llmp-product-head h3{margin:0 0 3px;font-size:18px}
-        .llmp-product-head p{margin:0;color:#6d7b86;line-height:1.45}
-        .llmp-product-badge{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 10px;border-radius:999px;background:#e8f6eb;color:#20733d;font-size:12px;font-weight:800}
-        .llmp-product-search{width:100%!important}
-        .llmp-product-meta{display:flex;flex-direction:column;gap:12px}
-        .llmp-product-name{font-weight:700;color:#182d3e}
-        .llmp-empty{padding:12px 14px;border:1px dashed #cdd8d2;border-radius:12px;background:#fff;color:#687783}
-        .llmp-notice{padding:12px 14px;border-radius:14px;line-height:1.5}
-        .llmp-notice.is-success{background:#eef9f1;border:1px solid #cde8d5;color:#1c6f39}
-        .llmp-notice.is-warning{background:#fff8ea;border:1px solid #f0dfb8;color:#8a5a00}
-        .llmp-actions{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:18px}
-        .llmp-actions p{margin:0;color:#64727e}
-        .llmp-admin-wrap .button-primary{min-height:46px;padding:0 18px;border-radius:12px;background:#2b9748;border-color:#2b9748}
-        .llmp-admin-wrap .button-primary:hover{background:#237e3d;border-color:#237e3d}
-        .llmp-admin-wrap .select2-container{max-width:100%!important}
-        .llmp-admin-wrap .select2-container .select2-selection--single,.llmp-admin-wrap .select2-container .select2-selection--multiple{min-height:44px;border-color:#cfd9df;border-radius:12px}
-        .llmp-admin-wrap .select2-container--default .select2-selection--single .select2-selection__rendered{line-height:42px;padding-left:14px}
-        .llmp-admin-wrap .select2-container--default .select2-selection--single .select2-selection__arrow{height:42px;right:8px}.llmp-admin-wrap .notice{margin:0 0 16px!important;padding:10px 40px 10px 14px!important;border-radius:12px!important;background:#fff!important;box-shadow:0 6px 18px rgba(18,51,74,.05)!important}.llmp-admin-wrap .notice p{margin:0!important;color:#1b3343!important;font-weight:600!important;line-height:1.45!important}.llmp-admin-wrap .notice-success{background:#f0faf3!important;border-left:4px solid #248a45!important}.llmp-admin-wrap .notice-success p{color:#173c25!important}.llmp-admin-wrap .notice-warning{background:#fff8e8!important;border-left:4px solid #d59a18!important}.llmp-admin-wrap .notice-warning p{color:#6a4900!important}.llmp-admin-wrap .notice-error{background:#fff0f1!important;border-left:4px solid #c63e49!important}.llmp-admin-wrap .notice-error p{color:#7a1f28!important}.llmp-admin-wrap .notice-dismiss:before{color:#415a68!important}
-        @media (max-width:1100px){.llmp-grid{grid-template-columns:1fr}.llmp-products-grid{grid-template-columns:1fr 1fr}.llmp-hero{grid-template-columns:1fr}}
-        @media (max-width:700px){.llmp-admin-wrap{margin-right:10px}.llmp-hero{padding:20px}.llmp-hero h1{font-size:28px}.llmp-panel{padding:18px}.llmp-products-grid{grid-template-columns:1fr}.llmp-actions{flex-direction:column;align-items:flex-start}}
-      </style>
-      <div class="llmp-shell">
-        <div class="llmp-hero">
-          <div>
-            <span class="llmp-kicker">Sākumlapa • akcijas izcēlums</span>
-            <h1>3 izvēles mēneša piedāvājums</h1>
-            <p>Vienkārši izvēlies mēnesi un 3 akcijas preces. Bloks sākumlapā automātiski parādīsies tikai izvēlētajā mēnesī un paslēpsies, kad mēnesis beigsies.</p>
-          </div>
-          <div class="llmp-preview-card">
-            <div>
-              <strong>Publiskais virsraksts</strong>
-              <span><?php echo esc_html($preview_title); ?></span>
-            </div>
-            <small>Ja virsrakstu atstāsi tukšu, tas tiks ģenerēts automātiski.</small>
-          </div>
-        </div>
+    <div class="wrap">
+        <h1><?php echo esc_html(wpbbshop_v333_monthly_title([], $language)); ?></h1>
+        <p><?php echo esc_html($text('Izvēlētajā mēnesī piedāvājums aizstāj sākumlapas sadaļu “Populārākās preces”.', 'During the selected month, the offer replaces the Popular products section on the homepage.', 'В выбранном месяце предложение заменяет раздел «Популярные товары» на главной странице.')); ?></p>
         <?php settings_errors(); ?>
-        <form method="post" action="options.php">
-          <?php settings_fields('wpbbshop_monthly_picks_group'); ?>
-          <div class="llmp-grid">
-            <section class="llmp-panel">
-              <h2>Pamata iestatījumi</h2>
-              <p class="llmp-panel-intro">Šeit nosaki, kad bloku rādīt un kāds būs tā virsraksts.</p>
-              <div class="llmp-field">
-                <div class="llmp-switch">
-                  <input id="ll-monthly-enabled" type="checkbox" name="<?php echo esc_attr(WPBBSHOP_MONTHLY_PICKS_OPTION); ?>[enabled]" value="1" <?php checked($settings['enabled'], '1'); ?>>
-                  <div>
-                    <label for="ll-monthly-enabled"><strong>Ieslēgt mēneša bloku</strong></label>
-                    <div>Rādīt “3 izvēles” reklāmas bloku sākumlapā.</div>
-                  </div>
-                </div>
-              </div>
-              <div class="llmp-field">
-                <label for="ll-monthly-month">Mēnesis</label>
-                <input id="ll-monthly-month" type="month" name="<?php echo esc_attr(WPBBSHOP_MONTHLY_PICKS_OPTION); ?>[month]" value="<?php echo esc_attr($settings['month']); ?>">
-                <p class="description">Kad šis mēnesis beigsies, bloks automātiski pazudīs.</p>
-              </div>
-              <div class="llmp-field">
-                <label for="ll-monthly-title">Virsraksts</label>
-                <input id="ll-monthly-title" type="text" name="<?php echo esc_attr(WPBBSHOP_MONTHLY_PICKS_OPTION); ?>[custom_title]" value="<?php echo esc_attr($settings['custom_title']); ?>" placeholder="<?php echo esc_attr($preview_title); ?>">
-                <p class="description">Atstāj tukšu, lai virsraksts mainītos automātiski, piemēram, “3 izvēles septembrim iesaka”.</p>
-              </div>
-              <div class="llmp-tips">
-                <div class="llmp-tip"><strong>1. Izvēlies akcijas preces</strong>Tiks parādītas tikai preces ar aktīvu WooCommerce akcijas cenu.</div>
-                <div class="llmp-tip"><strong>2. Produkta atlaides datumus labo produktā</strong>Nospied uz pogas katrā preces kartītē, lai ātri atvērtu rediģēšanu.</div>
-              </div>
-            </section>
-            <section class="llmp-panel">
-              <h2>Izvēlētās 3 preces</h2>
-              <p class="llmp-panel-intro">Meklē pēc nosaukuma vai SKU. Ieteicams izmantot vizuāli atšķirīgas un labi atlaistas preces.</p>
-              <div class="llmp-products-grid">
-                <?php wpbbshop_v333_monthly_product_select('product_1', 'Prece 1', $settings); ?>
-                <?php wpbbshop_v333_monthly_product_select('product_2', 'Prece 2', $settings); ?>
-                <?php wpbbshop_v333_monthly_product_select('product_3', 'Prece 3', $settings); ?>
-              </div>
-            </section>
-          </div>
-          <div class="llmp-actions">
-            <p>Pēc saglabāšanas, ja vajag, notīri lapas kešu un pārlādē sākumlapu, lai redzētu izmaiņas.</p>
-            <?php submit_button('Saglabāt mēneša piedāvājumu', 'primary', 'submit', false); ?>
-          </div>
+        <form method="post" action="<?php echo esc_url(admin_url('options.php')); ?>">
+            <?php settings_fields('wpbbshop_monthly_picks_group'); ?>
+            <table class="form-table">
+                <tr>
+                    <th scope="row"><?php echo esc_html($text('Rādīšana', 'Visibility', 'Отображение')); ?></th>
+                    <td><label>
+                        <input type="checkbox" name="<?php echo esc_attr($option); ?>[enabled]" value="1" <?php checked(!empty($settings['enabled'])); ?>>
+                        <?php echo esc_html($text('Ieslēgt mēneša piedāvājumu', 'Enable monthly offer', 'Включить предложение месяца')); ?>
+                    </label></td>
+                </tr>
+                <tr>
+                    <th scope="row"><label for="ll-monthly-month"><?php echo esc_html($text('Mēnesis', 'Month', 'Месяц')); ?></label></th>
+                    <td><input id="ll-monthly-month" type="month" name="<?php echo esc_attr($option); ?>[month]" value="<?php echo esc_attr($settings['month']); ?>"></td>
+                </tr>
+                <tr>
+                    <th scope="row"><label for="ll-monthly-products"><?php echo esc_html($text('Preces', 'Products', 'Товары')); ?></label></th>
+                    <td>
+                        <input type="hidden" name="<?php echo esc_attr($option); ?>[product_ids][]" value="0">
+                        <select id="ll-monthly-products" class="wc-product-search" multiple style="width:100%;max-width:520px"
+                            name="<?php echo esc_attr($option); ?>[product_ids][]"
+                            data-action="woocommerce_json_search_products"
+                            data-placeholder="<?php echo esc_attr($text('Meklēt pēc nosaukuma vai SKU', 'Search by name or SKU', 'Поиск по названию или артикулу')); ?>">
+                            <?php foreach (wpbbshop_v333_monthly_product_ids($settings) as $id) :
+                                $product = function_exists('wc_get_product') ? wc_get_product($id) : false;
+                                if (!$product) { continue; } ?>
+                                <option value="<?php echo esc_attr($id); ?>" selected><?php echo esc_html(wp_strip_all_tags($product->get_formatted_name())); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <p class="description"><?php echo esc_html($text('Var pievienot vairākas preces. Ja saraksts ir tukšs, piedāvājumā izmanto populārās preces ar cenu. Cenas nosaka WooCommerce.', 'Select multiple products. An empty list uses priced popular products. Prices come from WooCommerce.', 'Можно выбрать несколько товаров. Если список пуст, используются популярные товары с ценой. Цены берутся из WooCommerce.')); ?></p>
+                    </td>
+                </tr>
+                <?php foreach (['lv' => 'Latviešu', 'en' => 'English', 'ru' => 'Русский'] as $slug => $name) : ?>
+                    <tr>
+                        <th scope="row"><label for="ll-monthly-title-<?php echo esc_attr($slug); ?>"><?php echo esc_html($text('Virsraksts', 'Title', 'Заголовок') . ' (' . $name . ')'); ?></label></th>
+                        <td><input id="ll-monthly-title-<?php echo esc_attr($slug); ?>" class="regular-text" type="text"
+                            name="<?php echo esc_attr($option); ?>[titles][<?php echo esc_attr($slug); ?>]"
+                            value="<?php echo esc_attr($settings['titles'][$slug] ?? ($slug === 'lv' ? ($settings['custom_title'] ?? '') : '')); ?>"
+                            placeholder="<?php echo esc_attr(wpbbshop_v333_monthly_title([], $slug)); ?>"></td>
+                    </tr>
+                <?php endforeach; ?>
+            </table>
+            <?php submit_button($text('Saglabāt mēneša piedāvājumu', 'Save monthly offer', 'Сохранить предложение месяца')); ?>
         </form>
-      </div>
     </div>
     <?php
 }
@@ -279,33 +200,22 @@ add_action('admin_enqueue_scripts', function($hook) {
     if (wp_style_is('woocommerce_admin_styles', 'registered')) { wp_enqueue_style('woocommerce_admin_styles'); }
 });
 
-function wpbbshop_v333_monthly_selected_products($settings) {
-    $products = array();
-    $used = array();
+function wpbbshop_v333_monthly_selected_products(array $settings, string $language = ''): array {
+    $products = [];
     if (!function_exists('wc_get_product')) { return $products; }
 
-    for ($i = 1; $i <= 3; $i++) {
-        $id = !empty($settings['product_' . $i]) ? absint($settings['product_' . $i]) : 0;
-        if (!$id || in_array($id, $used, true)) { continue; }
+    foreach (wpbbshop_v333_monthly_product_ids($settings) as $id) {
+        $translated = $language && function_exists('pll_get_post') ? absint(pll_get_post($id, $language)) : 0;
+        if ($translated && get_post_status($translated) === 'publish') {
+            $id = $translated;
+        }
+        if (isset($products[$id])) { continue; }
         $product = wc_get_product($id);
-        if (!$product || $product->get_status() !== 'publish' || !$product->is_on_sale()) { continue; }
-        $products[] = $product;
-        $used[] = $id;
-    }
-
-    if (count($products) < 3 && function_exists('wc_get_product_ids_on_sale')) {
-        foreach ((array) wc_get_product_ids_on_sale() as $id) {
-            $id = absint($id);
-            if (!$id || in_array($id, $used, true)) { continue; }
-            $product = wc_get_product($id);
-            if (!$product || $product->get_status() !== 'publish' || !$product->is_on_sale()) { continue; }
-            $products[] = $product;
-            $used[] = $id;
-            if (count($products) >= 3) { break; }
+        if ($product && $product->get_status() === 'publish' && $product->is_visible() && (float) $product->get_price() > 0) {
+            $products[$id] = $product;
         }
     }
-
-    return array_slice($products, 0, 3);
+    return array_values($products);
 }
 
 function wpbbshop_v333_discount_percent($product) {
@@ -437,15 +347,14 @@ function wpbbshop_v333_monthly_promo_html($is_en = false) {
     $products = wpbbshop_v333_monthly_selected_products($settings);
     if (count($products) < 1) { return ''; }
 
-    $month_dative = wpbbshop_v333_month_name($settings['month'], 'dative', $is_en);
     $month_locative = wpbbshop_v333_month_name($settings['month'], 'locative', $is_en);
     $season = wpbbshop_v333_monthly_season($settings['month']);
     $season_class = 'll33-season-' . $season;
     $season_label = wpbbshop_v333_monthly_season_label($season, $is_en);
-    $title = !empty($settings['custom_title']) ? $settings['custom_title'] : ($is_en ? ('3 things we recommend for ' . $month_dative) : ('3 izvēles ' . $month_dative . ' iesaka'));
-    if (!$is_en) { $title = preg_replace('/^\s*3\s*(?:izvēles|picks)\b/ui', '3 izvēles', $title); }
+    $language = function_exists('pll_current_language') ? pll_current_language('slug') : ($is_en ? 'en' : 'lv');
+    $title = wpbbshop_v333_monthly_title($settings, $language ?: 'lv');
     $eyebrow = $is_en ? ('Only in ' . $month_locative) : ('Tikai ' . $month_locative);
-    $sub = $is_en ? 'Three selected products with a special price for this month only.' : 'Trīs izvēlētas preces ar īpašu cenu tikai šajā mēnesī.';
+    $sub = $is_en ? 'Selected products for this month.' : 'Šī mēneša izvēlētās preces.';
 
     ob_start(); ?>
     <section class="ll33-monthly-promo <?php echo esc_attr($season_class); ?>" aria-label="<?php echo esc_attr($title); ?>">
@@ -456,7 +365,7 @@ function wpbbshop_v333_monthly_promo_html($is_en = false) {
           <p><?php echo esc_html($sub); ?></p>
         </div>
         <div class="ll33-monthly-art" aria-hidden="true">
-          <span class="ll33-monthly-art-pill"><?php echo esc_html($is_en ? '3 special offers' : '3 īpašie piedāvājumi'); ?></span>
+          <span class="ll33-monthly-art-pill"><?php echo esc_html($is_en ? 'Monthly offer' : 'Mēneša piedāvājums'); ?></span>
           <span class="ll33-monthly-art-caption"><?php echo esc_html($season_label); ?></span>
           <span class="ll33-monthly-art-ring"></span>
           <span class="ll33-monthly-art-line"></span>
@@ -475,7 +384,7 @@ function wpbbshop_v333_monthly_promo_html($is_en = false) {
             ?>
           <article class="ll33-monthly-card product">
             <a class="ll33-monthly-image" href="<?php echo esc_url($link); ?>" aria-label="<?php echo esc_attr($name); ?>">
-              <span class="ll33-monthly-sale"><?php echo $discount ? esc_html('-' . $discount . '%') : esc_html($is_en ? 'SALE' : 'AKCIJA'); ?></span>
+              <span class="ll33-monthly-sale"><?php echo $discount ? esc_html('-' . $discount . '%') : ''; ?></span>
               <?php echo function_exists('wpbbshop_green_product_image_html') ? wpbbshop_green_product_image_html($product) : $product->get_image('woocommerce_thumbnail'); ?>
             </a>
             <div class="ll33-monthly-copy">

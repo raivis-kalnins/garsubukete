@@ -53,6 +53,7 @@ function wpbb_defaults() {
         'whatsapp_enabled' => 0,
         'whatsapp_profile_name' => 'WhatsApp',
         'whatsapp_phone' => '',
+        'whatsapp_translations' => [],
         'whatsapp_message' => 'Hi, I would like to chat.',
         'whatsapp_position' => 'bottom-right',
         'whatsapp_bg' => '#25D366',
@@ -65,7 +66,8 @@ function wpbb_defaults() {
         'cookie_position' => 'bottom',
         'cookie_bg' => '#111827',
         'cookie_text_color' => '#ffffff',
-        'cookie_button_bg' => '#2563eb',
+        'cookie_button_bg' => '#15803d',
+        'cookie_translations' => [],
         'cookie_button_text' => '#ffffff',
         'google_analytics_enabled' => 0,
         'google_analytics_head' => '',
@@ -81,6 +83,8 @@ function wpbb_defaults() {
         'redirect_wp_admin_home' => 0,
         'enable_custom_login_slug' => 0,
         'custom_login_slug' => 'wp-admin',
+        'launch_protection_enabled' => 0,
+        'launch_password_hash' => '',
     ];
 }
 function wpbb_get_option($key, $default = null) {

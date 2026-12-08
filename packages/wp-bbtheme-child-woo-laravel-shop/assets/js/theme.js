@@ -865,7 +865,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var direct=['#qlwapp','.qlwapp','.joinchat','.ht-ctc','.ht-ctc-chat','#ht-ctc-chat','.wa__btn_popup','.whatsapp_chat_support','.whatsapp-widget','.whatsapp-chat','[data-id="whatsapp"]'];
       document.querySelectorAll(direct.join(',')).forEach(function(el){if(!el.classList.contains('llg-whatsapp-fab'))el.style.setProperty('display','none','important');});
       document.querySelectorAll('a[href*="wa.me"],a[href*="api.whatsapp.com"],a[href*="whatsapp.com/send"]').forEach(function(anchor){
-        if (anchor.classList.contains('llg-whatsapp-fab') || anchor.closest('.wpbb-soc-share')) return;
+        if (anchor.classList.contains('llg-whatsapp-fab') || anchor.closest('.wpbb-soc-share, .wpbb-global-whatsapp')) return;
         var el=anchor;
         for(var i=0;i<6;i++){
           var parent=el.parentElement;
@@ -895,7 +895,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function clean(){
     document.querySelectorAll('.wp-theme-quote-floating').forEach(function(el){el.classList.add('llg-quote-left');});
     document.querySelectorAll('a[href*="wa.me"],a[href*="api.whatsapp.com"],a[href*="whatsapp.com/send"]').forEach(function(anchor){
-      if (anchor.classList.contains('llg-whatsapp-fab') || anchor.closest('.wpbb-soc-share')) return;
+      if (anchor.classList.contains('llg-whatsapp-fab') || anchor.closest('.wpbb-soc-share, .wpbb-global-whatsapp')) return;
       var node=anchor;
       for(var i=0;i<5;i++){
         var parent=node.parentElement;
@@ -944,7 +944,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var cls=(typeof node.className==='string'?node.className:'').toLowerCase();
       var id=(node.id||'').toLowerCase();
       var text=(node.textContent||'').replace(/\s+/g,' ').trim().toLowerCase();
-      var allowed=node.classList && (node.classList.contains('llg-whatsapp-fab') || node.classList.contains('llg-scroll-top') || node.classList.contains('wp-theme-quote-floating'));
+      var allowed=node.classList && (node.classList.contains('llg-whatsapp-fab') || node.classList.contains('wpbb-global-whatsapp') || node.classList.contains('llg-scroll-top') || node.classList.contains('wp-theme-quote-floating'));
       var hasWa=false;
       try{hasWa=!!node.querySelector('a[href*="wa.me"],a[href*="api.whatsapp.com"],a[href*="whatsapp.com/send"]');}catch(e){}
       var widgetLike=/whatsapp|joinchat|qlwapp|ht-ctc|wa__|chat-support|chat_widget/.test(cls+' '+id) || /usually replies soon|start whatsapp chat|hi, how can we help|hi, i would like to chat/.test(text) || hasWa;
