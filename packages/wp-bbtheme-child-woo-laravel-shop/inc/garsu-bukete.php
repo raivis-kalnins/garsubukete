@@ -126,6 +126,33 @@ function garsu_bukete_post_url(int $post_id, ?string $language = null): string {
     return (string) get_permalink($post_id);
 }
 
+/**
+ * Keep the storefront's primary navigation consistently ordered across Polylang
+ * languages: home icon, About us, then the existing WP-admin menu items.
+ */
+function garsu_bukete_primary_home_item(): string {
+    $label = garsu_bukete_text('Sākums', 'Home', 'Главная');
+    $icon = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>';
+    return '<li class="menu-item gb-nav-home-item"><a class="gb-nav-home-link" href="' . esc_url(garsu_bukete_home_url()) . '" aria-label="' . esc_attr($label) . '" title="' . esc_attr($label) . '">' . $icon . '<span class="screen-reader-text">' . esc_html($label) . '</span></a></li>';
+}
+function garsu_bukete_primary_about_item(): string {
+    return '<li class="menu-item gb-nav-about-item"><a href="' . esc_url(garsu_bukete_post_url(5)) . '">' . esc_html(garsu_bukete_text('Par mums', 'About us', 'О нас')) . '</a></li>';
+}
+add_filter('wp_nav_menu_objects', static function ($items, $args) {
+    if (($args->theme_location ?? '') !== 'primary') return $items;
+    $home = untrailingslashit(garsu_bukete_home_url());
+    $about = untrailingslashit(garsu_bukete_post_url(5));
+    return array_values(array_filter($items, static function ($item) use ($home, $about) {
+        if (!empty($item->menu_item_parent)) return true;
+        $url = untrailingslashit((string)($item->url ?? ''));
+        return $url !== $home && $url !== $about;
+    }));
+}, 20, 2);
+add_filter('wp_nav_menu_items', static function ($items, $args) {
+    if (($args->theme_location ?? '') !== 'primary') return $items;
+    return garsu_bukete_primary_home_item() . garsu_bukete_primary_about_item() . $items;
+}, 20, 2);
+
 function garsu_bukete_wc_page_url(string $page, ?string $language = null): string {
     if (!function_exists('wc_get_page_permalink')) {
         return home_url('/');
@@ -242,9 +269,17 @@ function garsu_bukete_header(): string {
                 <span><?php echo esc_html(garsu_bukete_text('Izvēlne', 'Menu', 'Меню')); ?></span>
             </button>
             <nav class="gb-nav" id="gb-primary-navigation" aria-label="<?php echo esc_attr(garsu_bukete_text('Galvenā izvēlne', 'Main navigation', 'Главное меню')); ?>">
-                <?php echo function_exists('wpbbshop_nav_menu') ? wpbbshop_nav_menu('primary', [
-                    garsu_bukete_text('Sortiments', 'Range', 'Ассортимент') => $home . '#sortiments',
-                ]) : ''; ?>
+                <?php if (function_exists('wpbbshop_nav_menu')) : ?>
+                    <?php if (has_nav_menu('primary')) : ?>
+                        <?php echo wpbbshop_nav_menu('primary'); ?>
+                    <?php else : ?>
+                        <ul class="wpbbshop-menu wpbbshop-menu-primary">
+                            <?php echo garsu_bukete_primary_home_item(); ?>
+                            <?php echo garsu_bukete_primary_about_item(); ?>
+                            <li><a href="<?php echo esc_url($home . '#sortiments'); ?>"><?php echo esc_html(garsu_bukete_text('Sortiments', 'Range', 'Ассортимент')); ?></a></li>
+                        </ul>
+                    <?php endif; ?>
+                <?php endif; ?>
                 <?php if ($category_links) : ?>
                     <details class="gb-category-menu">
                         <summary><?php echo esc_html(garsu_bukete_text('Kategorijas', 'Categories', 'Категории')); ?></summary>
