@@ -461,7 +461,7 @@ function garsu_bukete_footer(): string {
                     <?php if ($details['registration_number']) : ?><div><dt><?php echo esc_html(garsu_bukete_text('Reģistrācijas Nr.', 'Registration No.', 'Регистрационный №')); ?></dt><dd><?php echo esc_html($details['registration_number']); ?></dd></div><?php endif; ?>
                     <?php if ($details['vat_number']) : ?><div><dt><?php echo esc_html(garsu_bukete_text('PVN Nr.', 'VAT No.', 'НДС №')); ?></dt><dd><?php echo esc_html($details['vat_number']); ?></dd></div><?php endif; ?>
                     <?php if ($details['board_member']) : ?><div><dt><?php echo esc_html(garsu_bukete_text('Valdes locekle', 'Board member', 'Член правления')); ?></dt><dd><?php echo esc_html($details['board_member']); ?></dd></div><?php endif; ?>
-                    <?php if ($details['bank_details']) : ?><div><dt><?php echo esc_html(garsu_bukete_text('Bankas rekvizīti', 'Bank details', 'Банковские реквизиты')); ?></dt><dd><?php echo nl2br(esc_html($details['bank_details'])); ?></dd></div><?php endif; ?>
+                    <?php if ($details['bank_details']) : ?><div class="gb-footer-bank-details" style="grid-template-columns:minmax(0,1fr);gap:4px;"><dt><?php echo esc_html(garsu_bukete_text('Bankas rekvizīti', 'Bank details', 'Банковские реквизиты')); ?></dt><dd><?php echo nl2br(esc_html($details['bank_details'])); ?></dd></div><?php endif; ?>
                 </dl>
             </div>
         </div>
@@ -509,7 +509,7 @@ function garsu_bukete_footer(): string {
             </div>
         </div>
         <div class="gb-wrap gb-footer-bottom" style="position:relative;">
-            <a href="<?php echo esc_url(garsu_bukete_text('https://digitalpulse.click/lv/', 'https://digitalpulse.click/', 'https://digitalpulse.click/ru/')); ?>" target="_blank" rel="noopener noreferrer" aria-label="DigitalPulse" title="DigitalPulse" style="position:absolute;right:0;top:12px;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;opacity:.8;">
+            <a href="<?php echo esc_url(garsu_bukete_text('https://digitalpulse.click/lv/', 'https://digitalpulse.click/', 'https://digitalpulse.click/ru/')); ?>" target="_blank" rel="noopener noreferrer" aria-label="DigitalPulse" title="DigitalPulse" style="position:absolute;right:0;top:24px;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;opacity:.8;">
                 <svg width="20" height="20" viewBox="0 0 220 220" aria-hidden="true" focusable="false"><path fill="#ff591f" fill-rule="evenodd" d="M42 33h69a78 78 0 0 1 0 156H42z M80 70v82h31a41 41 0 0 0 0-82z"/><path d="M20 118h38l16-27 16 54 18-38 16 24h31l15-24 15 28h20" fill="none" stroke="#101827" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </a>
 
