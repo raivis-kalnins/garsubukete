@@ -14,11 +14,10 @@ function garsu_bukete_about_facebook_block(array $block): bool {
  * Supplement short lists with existing storefront artwork, not invented post URLs.
  * Editorial supplements are explicitly labeled and link to the shop profile.
  */
-function garsu_bukete_about_facebook_fill(array $items): array {
+function garsu_bukete_about_facebook_fill(array $items, string $profile = 'https://www.facebook.com/garsubukete/'): array {
     if (count($items) >= 5) {
         return $items;
     }
-    $profile = 'https://www.facebook.com/garsubukete/';
     $used = [];
     foreach ($items as $item) {
         if (!is_array($item)) {
@@ -80,7 +79,9 @@ add_filter('render_block_data', static function (array $block): array {
 }, 20);
 
 add_filter('render_block_wpbb/soc-feed', static function (string $html, array $block): string {
-    if (!garsu_bukete_about_facebook_block($block) || !class_exists('WP_HTML_Tag_Processor')) {
+    $instagram = ($block['attrs']['platform'] ?? '') === 'instagram'
+        && ($block['attrs']['customClasses'] ?? '') === 'gb-about-instagram-feed';
+    if ((!$instagram && !garsu_bukete_about_facebook_block($block)) || !class_exists('WP_HTML_Tag_Processor')) {
         return $html;
     }
     // Preserve the feed renderer, its live/manual data, image attributes and actual URLs.
@@ -89,7 +90,9 @@ add_filter('render_block_wpbb/soc-feed', static function (string $html, array $b
     if (!$expected) {
         return $html;
     }
-    $read = garsu_bukete_text('Lasīt Facebook', 'Read on Facebook', 'Читать в Facebook');
+    $read = $instagram
+        ? garsu_bukete_text('Atvērt Instagram', 'Open Instagram', 'Открыть Instagram')
+        : garsu_bukete_text('Lasīt Facebook', 'Read on Facebook', 'Читать в Facebook');
     $rendered = [];
     $updated = preg_replace_callback(
         '~<article class="wpbb-soc-feed__card">(?:<a\b([^>]*)>)?(<img\b[^>]*>)(?:<span class="wpbb-soc-feed__caption">(.*?)</span>)?(?(1)</a>)</article>~s',
@@ -115,7 +118,7 @@ add_filter('render_block_wpbb/soc-feed', static function (string $html, array $b
     }
     // Gutenberg may prepare nested block attributes before render_block_data.
     // Count the actual cards and supplement only if the rendered feed is short.
-    $cards = garsu_bukete_about_facebook_fill($rendered);
+    $cards = $instagram ? $rendered : garsu_bukete_about_facebook_fill($rendered);
     $extra = '';
     foreach (array_slice($cards, count($rendered)) as $item) {
         $extra .= '<div class="swiper-slide"><article class="wpbb-swiper-slide wpbb-swiper-slide--card">'
@@ -173,3 +176,52 @@ add_action('wp_enqueue_scripts', static function (): void {
     wp_enqueue_script('garsu-bukete-facebook', get_stylesheet_directory_uri() . $js,
         [], (string) filemtime(get_stylesheet_directory() . $js), true);
 }, PHP_INT_MAX);
+
+add_filter('render_block_wpbb/soc-feed', static function (string $html, array $block): string {
+    if (!garsu_bukete_about_facebook_block($block)) {
+        return $html;
+    }
+
+    $connections = (array) get_option('wpbb_soc_feed_connections', []);
+    $username = ltrim(trim((string) ($connections['instagram']['username'] ?? '')), '@');
+    if (!preg_match('/\A[a-z0-9._]{1,30}\z/i', $username)) {
+        $username = 'garsubukete';
+    }
+    $profile = 'https://www.instagram.com/' . rawurlencode($username) . '/';
+    $title = garsu_bukete_text('Jaunumi Instagram', 'News on Instagram', 'Новости в Instagram');
+    $button = garsu_bukete_text('Atvērt Instagram', 'Open Instagram', 'Открыть Instagram');
+
+    $feed_block = [
+        'blockName' => 'wpbb/soc-feed',
+        'attrs' => [
+            'platform' => 'instagram',
+            'sourceMode' => 'instagram_api',
+            'customClasses' => 'gb-about-instagram-feed',
+            'username' => $username,
+            'title' => $title,
+            'buttonText' => $button,
+            'buttonUrl' => $profile,
+            'slidesDesktop' => 3,
+            'slidesTablet' => 2,
+            'slidesMobile' => 1,
+            'spaceBetween' => 18,
+            'navigation' => true,
+            'pagination' => true,
+            'showCaptions' => true,
+            'imageRatio' => '16 / 10',
+            'cardRadius' => '12px',
+        ],
+        'innerBlocks' => [],
+        'innerHTML' => '',
+        'innerContent' => [],
+    ];
+    $feed = render_block($feed_block);
+    if (strpos($feed, 'wpbb-swiper-slide--card') === false && strpos($feed, 'wpbb-soc-feed__card') === false) {
+        $feed_block['attrs']['sourceMode'] = 'manual';
+        $feed_block['attrs']['title'] = garsu_bukete_text('Iedvesma Instagram', 'Instagram inspiration', 'Вдохновение в Instagram');
+        $feed_block['attrs']['itemsJson'] = wp_json_encode(garsu_bukete_about_facebook_fill([], $profile));
+        $feed = render_block($feed_block);
+    }
+
+    return $html . '<div id="jaunumi-instagram">' . $feed . '</div>';
+}, 30, 2);

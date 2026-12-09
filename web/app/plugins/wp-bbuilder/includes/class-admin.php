@@ -562,7 +562,8 @@ final class WPBB_Admin {
                         <h2><?php esc_html_e('Instagram', 'wp-bbuilder'); ?></h2>
                         <p><label><?php esc_html_e('Username', 'wp-bbuilder'); ?><br><input type="text" name="wpbb_soc_feed_connections[instagram][username]" value="<?php echo esc_attr($connections['instagram']['username'] ?? ''); ?>"></label></p>
                         <p><label><?php esc_html_e('Access token', 'wp-bbuilder'); ?><br><input type="password" name="wpbb_soc_feed_connections[instagram][accessToken]" value="<?php echo esc_attr($connections['instagram']['accessToken'] ?? ''); ?>"></label></p>
-                        <p><a class="button" href="https://developers.facebook.com/docs/instagram-basic-display-api" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Connect / renew Instagram token', 'wp-bbuilder'); ?></a></p>
+                        <p class="description"><?php esc_html_e('Enter the Instagram username without @. To load posts, use an access token for a professional account with the instagram_business_basic permission.', 'wp-bbuilder'); ?></p>
+                        <p><a class="button" href="https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Connect / renew Instagram token', 'wp-bbuilder'); ?></a></p>
                     </div>
                     <div class="wpbb-card">
                         <h2><?php esc_html_e('TikTok', 'wp-bbuilder'); ?></h2>

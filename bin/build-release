@@ -22,6 +22,11 @@ rsync -a ./ "$DEST/" \
   --exclude '.env.local' \
   --exclude 'releases' \
   --exclude 'node_modules' \
+  --exclude '/web/app/plugins/redis-cache/' \
+  --exclude '/web/app/object-cache.php' \
+  --exclude '/web/app/cache/' \
+  --exclude '/web/app/docket-cache-data/' \
+  --exclude '/web/app/.object-cache-*.txt' \
   --exclude 'docker-compose.yml' \
   --exclude 'docker'
 

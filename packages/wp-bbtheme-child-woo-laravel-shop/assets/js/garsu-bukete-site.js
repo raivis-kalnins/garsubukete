@@ -2,6 +2,18 @@
     const dialog = document.getElementById('gb-install-dialog');
     if (dialog) {
         let installPrompt;
+        let installationComplete = false;
+        const standalone = window.matchMedia('(display-mode: standalone)');
+        const apple = /iPad|iPhone|iPod/.test(navigator.userAgent)
+            || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const android = /Android/i.test(navigator.userAgent);
+        const mobileButton = document.querySelector('[data-gb-install="auto"]');
+        const footerControls = document.querySelector('.gb-footer-install');
+        const updateControls = () => {
+            const installed = installationComplete || standalone.matches || navigator.standalone === true;
+            if (mobileButton) mobileButton.hidden = installed || (!apple && !android && !installPrompt);
+            if (footerControls) footerControls.hidden = installed;
+        };
         const showInstructions = (platform) => {
             dialog.querySelectorAll('[data-gb-install-steps]').forEach((steps) => {
                 steps.hidden = steps.dataset.gbInstallSteps !== platform;
@@ -12,16 +24,25 @@
         window.addEventListener('beforeinstallprompt', (event) => {
             event.preventDefault();
             installPrompt = event;
+            updateControls();
         });
+        window.addEventListener('appinstalled', () => {
+            installationComplete = true;
+            installPrompt = null;
+            updateControls();
+        });
+        standalone.addEventListener?.('change', updateControls);
+        updateControls();
 
         document.querySelectorAll('[data-gb-install]').forEach((button) => {
             button.addEventListener('click', async () => {
-                const platform = button.dataset.gbInstall;
+                const platform = button.dataset.gbInstall === 'auto' ? (apple ? 'apple' : 'android') : button.dataset.gbInstall;
                 if (platform === 'android' && installPrompt) {
                     const prompt = installPrompt;
                     installPrompt = null;
                     try {
                         await prompt.prompt();
+                        updateControls();
                         return;
                     } catch (error) {
                         showInstructions(platform);

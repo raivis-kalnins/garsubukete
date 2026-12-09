@@ -35,4 +35,4 @@ The theme-side bridge is deliberately lightweight. For advanced multilingual pro
 
 ## 40k+ product notes
 
-For large catalogues use Redis object cache, WooCommerce HPOS for orders, real server cron, page/object caching, indexed Woo attributes/custom tables where appropriate, and generate comparison feeds outside normal frontend requests.
+For large catalogues use persistent object caching, WooCommerce HPOS for orders, real server cron, page caching for public pages, and indexed Woo attributes or custom tables where appropriate. Generate comparison feeds outside normal frontend requests.

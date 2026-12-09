@@ -16,13 +16,6 @@ services:
       timeout: 5s
       retries: 20
 
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
-    command: redis-server --save 60 1 --loglevel warning
-    volumes:
-      - redis_data:/data
-
   app:
     build:
       context: .
@@ -31,8 +24,6 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      redis:
-        condition: service_started
     env_file: .env
     volumes:
       - .:/var/www/html
@@ -69,4 +60,3 @@ services:
 
 volumes:
   db_data:
-  redis_data:

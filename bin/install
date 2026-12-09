@@ -79,7 +79,7 @@ fi
 echo "Building containers..."
 docker compose build app
 
-services=(db redis app phpmyadmin)
+services=(db app phpmyadmin)
 mailpit_url='http://localhost:8025'
 pma_url='http://localhost:8081'
 if docker compose config --networks | grep -qx shared_proxy; then
@@ -93,13 +93,13 @@ else
   services+=(mailpit)
 fi
 
-echo "Starting database, Redis and app..."
+echo "Starting database and app..."
 docker compose up -d "${services[@]}"
 
 docker compose exec -T app chown "${HOST_UID}:www-data" /var/www/html/.env
 docker compose exec -T app chmod 640 /var/www/html/.env
 
-echo "Installing Composer dependencies (WordPress, Acorn, WooCommerce, Redis and local BB packages)..."
+echo "Installing Composer dependencies (WordPress, Acorn, WooCommerce, Docket Cache and local BB packages)..."
 docker compose exec -T \
   -u "${HOST_UID}:${HOST_GID}" \
   -e "COMPOSER_HOME=/tmp/wpbb-composer-${HOST_UID}" \
@@ -107,6 +107,14 @@ docker compose exec -T \
 
 echo "Preparing WordPress and Acorn writable directories..."
 bin/repair-permissions
+
+# Remove the generated Redis drop-in before the first WordPress bootstrap.
+docker compose exec -T -u www-data app sh -eu -c '
+  dropin=/var/www/html/web/app/object-cache.php
+  if [ -f "$dropin" ] && grep -Eq "Plugin Name: Redis Object Cache Drop-In" "$dropin"; then
+    rm -- "$dropin"
+  fi
+'
 
 WP="docker compose exec -T -u www-data app wp --path=/var/www/html/web/wp"
 WP_HOME_VALUE=$(grep '^WP_HOME=' .env | head -n 1 | cut -d= -f2- | tr -d "\'\"")
@@ -135,9 +143,14 @@ if $WP plugin is-active woo-payment-gateway-master >/dev/null 2>&1; then
   $WP plugin deactivate woo-payment-gateway-master
 fi
 
+if $WP plugin is-active redis-cache; then
+  $WP plugin deactivate redis-cache
+fi
+
 $WP plugin activate \
   woocommerce \
-  redis-cache \
+  docket-cache \
+  makecommerce \
   wp-bbuilder \
   wp-theme-woo-support \
   polylang \
@@ -156,7 +169,8 @@ if [ "$WORDPRESS_INSTALLED" = true ]; then
   $WP option update permalink_structure '/%postname%/'
 fi
 $WP rewrite flush || true
-$WP redis enable
+$WP cache dropin:enable
+$WP cache status
 
 echo
 echo "Installation complete."

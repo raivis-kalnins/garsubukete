@@ -3,6 +3,10 @@
 defined('ABSPATH') || exit;
 
 add_filter('wp_theme_pwa_enabled', '__return_true');
+add_filter('wp_theme_pwa_icon_url', static function (string $url, int $size): string {
+    $icons = [32 => 'favicon-32.png', 180 => 'apple-touch-icon.png', 192 => 'site-icon-192.png', 512 => 'site-icon-512.png'];
+    return isset($icons[$size]) ? get_stylesheet_directory_uri() . '/assets/img/' . $icons[$size] : $url;
+}, 10, 2);
 add_filter('wp_theme_project_theme_color', static function (string $color): string {
     return sanitize_hex_color(wpbbshop_get_theme_option('accent_color', '#ed3038')) ?: $color;
 });

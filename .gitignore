@@ -11,7 +11,6 @@ auth.json
 /vendor/
 /web/wp/
 /web/app/plugins/advanced-custom-fields-pro/
-/web/app/plugins/redis-cache/
 /web/app/plugins/updraftplus/
 /web/app/plugins/woocommerce/
 /web/app/plugins/polylang/
@@ -38,6 +37,8 @@ composer.phar
 /web/app/upgrade/Sortiments.xlsx
 /web/app/upgrade-temp-backup/
 /web/app/cache/
+/web/app/docket-cache-data/
+/web/app/.object-cache-*.txt
 /web/app/backups/
 /web/app/backup-db/
 /web/app/ai1wm-backups/

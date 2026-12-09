@@ -27,13 +27,13 @@ function wpbb_platform_operations(): array {
             'label' => 'Run due cron events',
             'command' => ['cron', 'event', 'run', '--due-now'],
         ],
-        'redis-status' => [
-            'label' => 'Redis status',
-            'command' => ['redis', 'status'],
+        'docket-cache-status' => [
+            'label' => 'Docket Cache status',
+            'command' => ['cache', 'status'],
         ],
-        'redis-enable' => [
-            'label' => 'Enable Redis object cache',
-            'command' => ['redis', 'enable'],
+        'docket-cache-enable' => [
+            'label' => 'Enable Docket object cache',
+            'command' => ['cache', 'dropin:enable'],
         ],
         'acorn-about' => [
             'label' => 'Acorn about',

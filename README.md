@@ -1,6 +1,6 @@
 # Garšu Buķete
 
-Full WSL2 WordPress and WooCommerce project for the Garšu Buķete storefront, built on the WP BB Platform architecture with Bedrock, Acorn, Gutenberg/ACF, Docker, Redis and WP-CLI.
+Full WSL2 WordPress and WooCommerce project for the Garšu Buķete storefront, built on the WP BB Platform architecture with Bedrock, Acorn, Gutenberg/ACF, Docker, Docket Cache and WP-CLI.
 
 This repository contains the complete local application source. Storefront-specific documentation stays in the corresponding package directories.
 
@@ -29,7 +29,7 @@ Core principles:
 - Roots Acorn 6.x
 - WooCommerce 11.x
 - MariaDB 11.4
-- Redis
+- Docket Cache with Zend OPcache
 - WP-CLI
 - Mailpit
 - phpMyAdmin
@@ -125,7 +125,7 @@ chmod +x bin/*
 ./bin/install
 ```
 
-The installer prepares `.env`, generates secrets, builds and starts Docker services, installs Composer dependencies, installs/configures WordPress when needed, activates managed plugins and the Home & Garden child theme, configures permalinks and enables Redis.
+The installer prepares `.env`, generates secrets, builds and starts Docker services, installs Composer dependencies, installs/configures WordPress when needed, activates managed plugins and the Home & Garden child theme, configures permalinks and enables Docket Cache.
 
 ## Default local services
 
@@ -270,7 +270,7 @@ CDN / reverse proxy / page cache
               |
          WordPress/PHP
               |
-       Redis object cache
+       Docket object cache
               |
            MariaDB
               |

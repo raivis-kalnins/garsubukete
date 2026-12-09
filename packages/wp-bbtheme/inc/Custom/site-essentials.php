@@ -236,6 +236,8 @@ function wp_theme_project_icon_asset( $filename ) {
 
 function wp_theme_pwa_icon_url( $size = 192 ) {
     $size = absint( $size ) ?: 192;
+    $icon = apply_filters( 'wp_theme_pwa_icon_url', '', $size );
+    if ( $icon ) return $icon;
     $site_icon = get_site_icon_url( $size );
     if ( $site_icon ) return $site_icon;
     $available = array( 32, 180, 192, 512 );
@@ -290,7 +292,7 @@ function wp_theme_pwa_head() {
     if ( ! wp_theme_pwa_enabled() ) return;
     if ( is_admin() || is_feed() ) return;
     $theme_color = wp_theme_project_theme_color();
-    echo '<link rel="manifest" href="' . esc_url( wp_theme_pwa_endpoint_url( 'manifest' ) ) . '">' . "\n";
+    echo '<link rel="manifest" crossorigin="use-credentials" href="' . esc_url( wp_theme_pwa_endpoint_url( 'manifest' ) ) . '">' . "\n";
     echo '<link rel="apple-touch-icon" sizes="180x180" href="' . esc_url( wp_theme_pwa_icon_url( 180 ) ) . '">' . "\n";
     if ( ! has_site_icon() ) {
         echo '<link rel="icon" type="image/png" sizes="32x32" href="' . esc_url( wp_theme_pwa_icon_url( 32 ) ) . '">' . "\n";

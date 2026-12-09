@@ -1255,6 +1255,26 @@ body.gb-store .wpbbshop-sale-badge-group .wpbbshop-sale-badge--discount {
 .gb-footer .gb-newsletter-form .wp-newslatter-campaigns-message { color: #fff; text-align: start; }
 .gb-footer .gb-newsletter-form .wp-newslatter-campaigns-message[data-state="error"] { color: #ffc1c6; }
 .gb-install-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.gb-header .gb-header-install { display: none; }
+@media (max-width: 780px) {
+    .gb-header .gb-header-install:not([hidden]) {
+        display: inline-grid;
+        flex: 0 0 34px;
+        place-items: center;
+        width: 34px;
+        height: 40px;
+        padding: 0;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--gb-ink);
+        cursor: pointer;
+    }
+    .gb-header .gb-header-install:focus-visible {
+        outline: 2px solid var(--gb-red);
+        outline-offset: 2px;
+    }
+}
 .gb-footer .gb-install-links button {
     display: inline-flex;
     align-items: center;
@@ -1444,6 +1464,9 @@ body.gb-store .llg-mini-cart-buttons .llg-mini-cart-checkout { border-color: var
 body.gb-store .llg-mini-cart-buttons .llg-mini-cart-checkout:hover { background: #a71c2a !important; color: #fff !important; }
 body.gb-store .llg-cart-summary-card .checkout-button,
 body.gb-store .woocommerce-checkout #place_order { border-color: var(--gb-grey) !important; background: var(--gb-grey) !important; color: #fff !important; }
+body.gb-store.woocommerce-checkout #payment #place_order {
+    margin-block-start: 16px !important;
+}
 body.gb-store .llg-cart-actions .llg-btn-secondary { border-color: var(--gb-line) !important; background: #fff !important; color: var(--gb-grey) !important; }
 body.gb-store .llg-cart-actions .llg-btn-secondary:hover { border-color: var(--gb-grey) !important; background: #f2f2f1 !important; color: var(--gb-grey) !important; }
 body.gb-store .llg-checkout-step,
@@ -2433,4 +2456,34 @@ body.gb-store.woocommerce-account .woocommerce-MyAccount-content .wc-block-compo
     .gb-store .gb-header .gb-search { grid-column: 2; grid-row: 2; width: auto; min-width: 0; }
     .gb-store .gb-header .gb-header-tools { grid-column: 2; grid-row: 1; justify-self: end; }
     .gb-store .gb-header .gb-nav { grid-column: 1 / -1; grid-row: 3; }
+}
+
+@media (max-width: 780px) {
+    body.gb-store.wpbbshop-theme:has(.llg-contact-managed) .wpbbshop-page-card,
+    body.gb-store.wpbbshop-theme .llg-contact-managed,
+    body.gb-store.wpbbshop-theme .llg-contact-managed .wpbbshop-contact-form-wrap {
+        width: 100% !important;
+        max-width: none !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+    body.gb-store.wpbbshop-theme:has(.llg-contact-managed) .wpbbshop-page-shell {
+        width: calc(100% - 24px) !important;
+        max-width: none !important;
+    }
+    .gb-store .llg-contact-managed .wpbbshop-contact-form .wpbb-form-step-panel > .row {
+        --bs-gutter-x: 0;
+        --bs-gutter-y: 12px;
+    }
+    .gb-store .llg-contact-managed .wpbbshop-contact-form .wpbb-form-step-panel > .row > * {
+        width: 100%;
+        max-width: none;
+        flex: 0 0 100%;
+    }
+    body.gb-store.wpbbshop-theme .llg-contact-managed .wpbbshop-contact-form-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
 }

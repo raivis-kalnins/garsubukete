@@ -69,7 +69,7 @@ function wpbb_platform_render_admin(): void {
 bin/wp wc status
 bin/artisan about
 bin/artisan migrate:status
-bin/wp redis status</pre>
+bin/wp cache status</pre>
                 <p><strong>Admin command execution:</strong> <?php echo (defined('WPBB_ALLOW_ADMIN_CLI') && WPBB_ALLOW_ADMIN_CLI) ? 'enabled' : 'disabled (recommended for production)'; ?></p>
             </section>
         </div>

@@ -202,16 +202,17 @@ function wpbbshop_default_options() {
         'benefit_2' => 'Veikali|Jūrmala un Rīga',
         'benefit_3' => 'Apmaksa|Pieejamie veidi redzami pasūtījuma noformēšanā',
         'feature_image_id' => '',
-        'gb_company_name' => 'Garšu buķete SIA',
+        'gb_company_name' => 'SIA “GB-Jūrmala”',
+        'gb_board_member' => 'Karīna Ladisova',
         'gb_manufacturer_address' => 'Ķemeru iela 1A, Jūrmala, LV-2015, Latvija',
         'gb_contact_persons' => "Valerijs Ladisovs\nJuris Belte",
         'gb_legal_address' => 'Ķemeru iela 1A, Jūrmala, LV-2015, Latvija',
         'gb_registration_number' => '40203002684',
         'gb_vat_number' => 'LV40203002684',
-        'gb_bank_details' => "Banka: AS Swedbank\nSWIFT/BIC: HABALV22",
-        'gb_wholesale_address' => 'Jēkabpils 20, Jūrmala',
+        'gb_bank_details' => "Banka: AS Swedbank\nSWIFT/BIC: HABALV22\nIBAN: LV63HABA0551042102800\nIBAN 2: LV91HABA0551042911567",
+        'gb_wholesale_address' => 'Jēkabpils 20, Jūrmala, LV-2011',
         'gb_wholesale_phones' => "+371 29130053\n+371 27310555",
-        'gb_wholesale_email' => 'garsubukete@gmail.com',
+        'gb_wholesale_email' => 'gb-jurmala@inbox.lv',
         'gb_store_1_name' => 'T/C Līgo',
         'gb_store_1_address' => 'Raiņa iela 112B, Jūrmala',
         'gb_store_2_name' => 'Imantas tirgus',
@@ -1020,6 +1021,7 @@ function wpbbshop_theme_settings_page() {
             <p><?php esc_html_e('These details are shown on the Garšu buķete storefront. Manufacturer location is not presented as the legal address. Leave unverified legal and banking fields blank.', 'wpbbshop'); ?></p>
             <table class="form-table" role="presentation">
                 <?php wpbbshop_theme_settings_field('gb_company_name', 'Company name'); ?>
+                <?php wpbbshop_theme_settings_field('gb_board_member', 'Board member'); ?>
                 <?php wpbbshop_theme_settings_field('gb_manufacturer_address', 'Manufacturer location'); ?>
                 <?php wpbbshop_theme_settings_field('gb_contact_persons', 'Public contact persons', 'textarea', 'Only list names confirmed by a public company source.'); ?>
                 <?php wpbbshop_theme_settings_field('gb_legal_address', 'Legal address'); ?>
@@ -1704,6 +1706,9 @@ require_once get_stylesheet_directory() . '/inc/wpbbshop-green-v2.php';
 
 /* 2.2.0: bundled screenshot, favicon fallback, admin cleanup and frontend language trimming */
 function wpbbshop_favicon_fallback() {
+    if (!is_admin() && function_exists('wp_theme_pwa_enabled') && wp_theme_pwa_enabled()) {
+        return;
+    }
     if (function_exists('has_site_icon') && has_site_icon()) {
         return;
     }

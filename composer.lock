@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ee145a025955408bae160a094c662f59",
+    "content-hash": "36d22791901789824c2cec809b0671bf",
     "packages": [
         {
             "name": "brick/math",
@@ -802,7 +802,7 @@
                     "homepage": "https://github.com/Nyholm"
                 },
                 {
-                    "name": "Márk Sági-Kazár",
+                    "name": "M\u00e1rk S\u00e1gi-Kaz\u00e1r",
                     "email": "mark.sagikazar@gmail.com",
                     "homepage": "https://github.com/sagikazarmark"
                 },
@@ -1001,7 +1001,7 @@
                     "homepage": "https://github.com/Nyholm"
                 },
                 {
-                    "name": "Márk Sági-Kazár",
+                    "name": "M\u00e1rk S\u00e1gi-Kaz\u00e1r",
                     "email": "mark.sagikazar@gmail.com",
                     "homepage": "https://github.com/sagikazarmark"
                 },
@@ -1011,7 +1011,7 @@
                     "homepage": "https://github.com/Tobion"
                 },
                 {
-                    "name": "Márk Sági-Kazár",
+                    "name": "M\u00e1rk S\u00e1gi-Kaz\u00e1r",
                     "email": "mark.sagikazar@gmail.com",
                     "homepage": "https://sagikazarmark.hu"
                 }
@@ -7034,7 +7034,7 @@
                     "name": "Amaury Balmer"
                 }
             ],
-            "description": "Improves Polylang by adding per-language support for ACF options pages—each language can have its own option values.",
+            "description": "Improves Polylang by adding per-language support for ACF options pages\u2014each language can have its own option values.",
             "homepage": "https://github.com/BeAPI/acf-options-for-polylang",
             "support": {
                 "changelog": "https://wordpress.org/plugins/acf-options-for-polylang/#developers",
@@ -7042,6 +7042,68 @@
                 "source": "https://plugins.svn.wordpress.org/acf-options-for-polylang"
             },
             "time": "2026-03-23T19:23:21+00:00"
+        },
+        {
+            "name": "wp-plugin/docket-cache",
+            "version": "26.04.12",
+            "source": {
+                "type": "svn",
+                "url": "https://plugins.svn.wordpress.org/docket-cache/",
+                "reference": "tags/26.04.12"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://downloads.wordpress.org/plugin/docket-cache.26.04.12.zip"
+            },
+            "require": {
+                "composer/installers": "~1.0|~2.0"
+            },
+            "type": "wordpress-plugin",
+            "notification-url": "https://wp-packages.org/downloads",
+            "authors": [
+                {
+                    "name": "Nawawi Jamili"
+                }
+            ],
+            "description": "Speed up your WordPress site with a persistent object cache, powered by OPcache. An efficient alternative to Redis and Memcached.",
+            "homepage": "https://docketcache.com/?utm_source=wp-plugins&utm_campaign=plugin-uri&utm_medium=wp-dash",
+            "support": {
+                "changelog": "https://wordpress.org/plugins/docket-cache/#developers",
+                "issues": "https://wordpress.org/support/plugin/docket-cache",
+                "source": "https://plugins.svn.wordpress.org/docket-cache"
+            },
+            "time": "2026-10-31T18:36:58+00:00"
+        },
+        {
+            "name": "wp-plugin/makecommerce",
+            "version": "4.1.3",
+            "source": {
+                "type": "svn",
+                "url": "https://plugins.svn.wordpress.org/makecommerce/",
+                "reference": "tags/4.1.3"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://downloads.wordpress.org/plugin/makecommerce.4.1.3.zip"
+            },
+            "require": {
+                "composer/installers": "~1.0|~2.0"
+            },
+            "type": "wordpress-plugin",
+            "notification-url": "https://wp-packages.org/downloads",
+            "authors": [
+                {
+                    "name": "MakeCommerce.net"
+                }
+            ],
+            "description": "Payments and shipping for WooCommerce stores in Estonia, Latvia, Lithuania and Finland. One contract, one bank account, all major banks and cards.",
+            "homepage": "https://makecommerce.net/",
+            "support": {
+                "changelog": "https://wordpress.org/plugins/makecommerce/#developers",
+                "issues": "https://wordpress.org/support/plugin/makecommerce",
+                "source": "https://plugins.svn.wordpress.org/makecommerce"
+            },
+            "time": "2026-12-01T08:35:40+00:00"
         },
         {
             "name": "wp-plugin/polylang",
@@ -7074,38 +7136,6 @@
             },
             "time": "2026-11-09T09:07:36+00:00",
             "published-time": "2026-11-09T09:07:36+00:00"
-        },
-        {
-            "name": "wp-plugin/redis-cache",
-            "version": "3.0.2",
-            "source": {
-                "type": "svn",
-                "url": "https://plugins.svn.wordpress.org/redis-cache/",
-                "reference": "tags/3.0.2"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://downloads.wordpress.org/plugin/redis-cache.3.0.2.zip"
-            },
-            "require": {
-                "composer/installers": "~1.0|~2.0"
-            },
-            "type": "wordpress-plugin",
-            "notification-url": "https://wp-packages.org/downloads",
-            "authors": [
-                {
-                    "name": "Till Krüss"
-                }
-            ],
-            "description": "A persistent object cache backend powered by Redis®¹. Supports Predis, PhpRedis, Relay, replication, sentinels, clustering and WP-CLI.",
-            "homepage": "https://wordpress.org/plugins/redis-cache/",
-            "support": {
-                "changelog": "https://wordpress.org/plugins/redis-cache/#developers",
-                "issues": "https://wordpress.org/support/plugin/redis-cache",
-                "source": "https://plugins.svn.wordpress.org/redis-cache"
-            },
-            "time": "2026-11-26T19:46:32+00:00",
-            "published-time": "2026-11-26T19:46:32+00:00"
         },
         {
             "name": "wp-plugin/updraftplus",
@@ -7334,5 +7364,5 @@
         "php": ">=8.3"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.11.0"
+    "plugin-api-version": "2.6.0"
 }

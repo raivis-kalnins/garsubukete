@@ -6,12 +6,7 @@ function wpbb_platform_health(): array {
 
     $woocommerce = defined('WC_VERSION') ? WC_VERSION : null;
     $acorn = class_exists('Roots\\Acorn\\Application') ? 'available' : 'missing';
-    $redis = class_exists('Redis') ? 'PHP extension loaded' : 'PHP extension missing';
-    if (function_exists('wp_cache_supports') && wp_cache_supports('flush_runtime')) {
-        $redis .= '; object cache active';
-    } elseif (defined('WP_REDIS_HOST')) {
-        $redis .= '; configured';
-    }
+    $object_cache = wp_using_ext_object_cache() ? 'persistent cache active' : 'runtime cache only';
 
     $hpos = 'n/a';
     if (class_exists('Automattic\\WooCommerce\\Utilities\\OrderUtil')) {
@@ -26,7 +21,7 @@ function wpbb_platform_health(): array {
         'Acorn' => $acorn,
         'WooCommerce' => $woocommerce ?: 'not active',
         'Woo HPOS' => $hpos,
-        'Redis' => $redis,
+        'Object cache' => $object_cache,
         'BBTheme' => wp_get_theme('wp-bbtheme')->exists() ? wp_get_theme('wp-bbtheme')->get('Version') : 'not installed',
         'BBuilder' => defined('WPBB_VERSION') ? WPBB_VERSION : 'not active',
         'Woo Support' => defined('WP_THEME_WOO_SUPPORT_VERSION') ? WP_THEME_WOO_SUPPORT_VERSION : 'not active',

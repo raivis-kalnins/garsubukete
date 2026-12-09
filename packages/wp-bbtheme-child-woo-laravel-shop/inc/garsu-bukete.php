@@ -266,6 +266,10 @@ function garsu_bukete_header(): string {
                 <button type="submit" aria-label="<?php echo esc_attr($search); ?>"><?php echo wpbbshop_green_icon('search'); ?></button>
             </form>
             <div class="gb-header-tools">
+                <button class="gb-header-install" type="button" data-gb-install="auto" aria-haspopup="dialog"
+                    aria-label="<?php echo esc_attr(garsu_bukete_text('Pievienot sākuma ekrānam', 'Add to home screen', 'Добавить на главный экран')); ?>" hidden>
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 15v5h14v-5"/></svg>
+                </button>
                 <a class="gb-account" href="<?php echo esc_url($account_url); ?>" aria-label="<?php echo esc_attr(garsu_bukete_text('Mans konts', 'My account', 'Мой аккаунт')); ?>" title="<?php echo esc_attr(garsu_bukete_text('Mans konts', 'My account', 'Мой аккаунт')); ?>">
                     <span class="gb-account-icon" aria-hidden="true"><?php echo function_exists('wpbbshop_header_icon_svg') ? wpbbshop_header_icon_svg('account') : '●'; ?></span>
                     <span class="gb-account-label"><?php echo esc_html(garsu_bukete_text('Mans konts', 'My account', 'Мой аккаунт')); ?></span>
@@ -417,6 +421,7 @@ function garsu_bukete_footer(): string {
     $details = [
         'registration_number' => garsu_bukete_option('registration_number', '40203002684'),
         'vat_number' => garsu_bukete_option('vat_number', 'LV40203002684'),
+        'board_member' => garsu_bukete_option('board_member'),
         'bank_details' => garsu_bukete_option('bank_details', "Banka: AS Swedbank\nSWIFT/BIC: HABALV22"),
         'legal_address' => garsu_bukete_option('legal_address', 'Ķemeru iela 1A, Jūrmala, LV-2015, Latvija'),
         'manufacturer_address' => garsu_bukete_option('manufacturer_address', 'Ķemeru iela 1A, Jūrmala, LV-2015, Latvija'),
@@ -455,6 +460,7 @@ function garsu_bukete_footer(): string {
                 <dl class="gb-footer-legal-list">
                     <?php if ($details['registration_number']) : ?><div><dt><?php echo esc_html(garsu_bukete_text('Reģistrācijas Nr.', 'Registration No.', 'Регистрационный №')); ?></dt><dd><?php echo esc_html($details['registration_number']); ?></dd></div><?php endif; ?>
                     <?php if ($details['vat_number']) : ?><div><dt><?php echo esc_html(garsu_bukete_text('PVN Nr.', 'VAT No.', 'НДС №')); ?></dt><dd><?php echo esc_html($details['vat_number']); ?></dd></div><?php endif; ?>
+                    <?php if ($details['board_member']) : ?><div><dt><?php echo esc_html(garsu_bukete_text('Valdes locekle', 'Board member', 'Член правления')); ?></dt><dd><?php echo esc_html($details['board_member']); ?></dd></div><?php endif; ?>
                     <?php if ($details['bank_details']) : ?><div><dt><?php echo esc_html(garsu_bukete_text('Bankas rekvizīti', 'Bank details', 'Банковские реквизиты')); ?></dt><dd><?php echo nl2br(esc_html($details['bank_details'])); ?></dd></div><?php endif; ?>
                 </dl>
             </div>

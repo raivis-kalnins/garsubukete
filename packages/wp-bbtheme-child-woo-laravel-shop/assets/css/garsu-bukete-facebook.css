@@ -1,4 +1,6 @@
 /* Match the homepage product guides; scope all overrides to About Facebook. */
+#jaunumi-instagram { scroll-margin-top: 8rem; }
+
 .gb-store .gb-about .gb-about-facebook:has(.gb-about-facebook-news),
 .gb-store .gb-about-facebook-news {
     width: 100%;

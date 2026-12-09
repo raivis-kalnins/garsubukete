@@ -11,7 +11,7 @@ bin/wp bb health
 bin/wp plugin list
 bin/wp theme list
 bin/wp cron event list
-bin/wp redis status
+bin/wp cache status
 bin/artisan about
 bin/artisan migrate:status
 ```

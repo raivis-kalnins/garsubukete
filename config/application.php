@@ -67,9 +67,6 @@ Config::define('WP_DEBUG_DISPLAY', false);
 Config::define('WP_DEBUG_LOG', env('WP_DEBUG_LOG') ?: false);
 Config::define('SCRIPT_DEBUG', false);
 
-Config::define('WP_REDIS_HOST', env('REDIS_HOST') ?: '127.0.0.1');
-Config::define('WP_REDIS_PORT', env('REDIS_PORT') ?: 6379);
-Config::define('WP_REDIS_PREFIX', preg_replace('/[^a-z0-9_-]/i', '-', parse_url((string) env('WP_HOME'), PHP_URL_HOST) ?: 'wpbb') . ':');
 
 Config::define('WPBB_ALLOW_ADMIN_CLI', (bool) env('WPBB_ALLOW_ADMIN_CLI'));
 Config::define('WPBB_ADMIN_CLI_BIN', env('WPBB_ADMIN_CLI_BIN') ?: '/usr/local/bin/wp');

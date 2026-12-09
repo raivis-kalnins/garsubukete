@@ -22,11 +22,8 @@ install -d -o "$owner" -g www-data -m 2775 \
   storage/framework/sessions \
   storage/framework/views
 
-# ACF Pro is installed separately from Composer and updated by WordPress.
-acf_pro=web/app/plugins/advanced-custom-fields-pro
-if [ -d "$acf_pro" ] && [ ! -L "$acf_pro" ]; then
-  chown -hR "$owner:www-data" "$acf_pro"
-  find "$acf_pro" -type d -exec chmod g+rws '{}' +
-  find "$acf_pro" -type f -exec chmod g+rw '{}' +
-fi
+# Composer and the web server share local plugin access. Do not follow
+# symlinks into package source directories.
+find web/app/plugins -type d -exec chgrp www-data '{}' + -exec chmod g+rws '{}' +
+find web/app/plugins -type f -exec chgrp www-data '{}' + -exec chmod g+rw '{}' +
 SH
