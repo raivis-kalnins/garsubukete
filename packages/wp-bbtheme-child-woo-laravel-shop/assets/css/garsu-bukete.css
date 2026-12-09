@@ -370,6 +370,17 @@ body.gb-store.wpbbshop-theme { overflow-x: clip; }
     background: var(--gb-red) !important;
 }
 .gb-store.wpbbshop-theme .wp-theme-quote-floating strong { background: #fff !important; color: var(--gb-red) !important; }
+/* The fixed quote shortcut must never obscure footer information on phones/tablets.
+   It remains available while browsing, then reappears when scrolling above the footer. */
+@media (max-width: 1024px) {
+    body.gb-store.gb-footer-visible .wp-theme-quote-floating {
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+        transform: translateY(12px);
+    }
+}
+
 .gb-store .gb-product-quote {
     display: inline-flex;
     align-items: center;
