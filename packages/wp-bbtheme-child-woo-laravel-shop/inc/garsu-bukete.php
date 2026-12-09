@@ -460,7 +460,6 @@ function garsu_bukete_footer(): string {
                 <dl class="gb-footer-legal-list">
                     <?php if ($details['registration_number']) : ?><div><dt><?php echo esc_html(garsu_bukete_text('Reģistrācijas Nr.', 'Registration No.', 'Регистрационный №')); ?></dt><dd><?php echo esc_html($details['registration_number']); ?></dd></div><?php endif; ?>
                     <?php if ($details['vat_number']) : ?><div><dt><?php echo esc_html(garsu_bukete_text('PVN Nr.', 'VAT No.', 'НДС №')); ?></dt><dd><?php echo esc_html($details['vat_number']); ?></dd></div><?php endif; ?>
-                    <?php if ($details['board_member']) : ?><div><dt><?php echo esc_html(garsu_bukete_text('Valdes locekle', 'Board member', 'Член правления')); ?></dt><dd><?php echo esc_html($details['board_member']); ?></dd></div><?php endif; ?>
                     <?php if ($details['bank_details']) : ?><div class="gb-footer-bank-details" style="grid-template-columns:minmax(0,1fr);gap:4px;"><dt><?php echo esc_html(garsu_bukete_text('Bankas rekvizīti', 'Bank details', 'Банковские реквизиты')); ?></dt><dd><?php echo nl2br(esc_html($details['bank_details'])); ?></dd></div><?php endif; ?>
                 </dl>
             </div>
