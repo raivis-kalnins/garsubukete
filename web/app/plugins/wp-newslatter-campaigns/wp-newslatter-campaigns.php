@@ -357,9 +357,9 @@ final class WP_Newslatter_Campaigns_Plugin {
             'double_optin' => 0,
             'privacy_checkbox' => 1,
             'welcome_email_enabled' => 1,
-            'welcome_email_subject' => 'Thank you for subscribing to WordPress updates',
-            'welcome_email_heading' => "You're officially in!",
-            'welcome_email_message' => "Thank you for subscribing. You'll now be among the first to hear about our latest prizes, giveaways and winner news.",
+            'welcome_email_subject' => 'Thanks for joining the Garšu buķete newsletter!',
+            'welcome_email_heading' => 'Welcome to Garšu buķete!',
+            'welcome_email_message' => "Thanks for subscribing! We'll share news about our products, seasonal favourites and ideas for your kitchen.",
             'subscribe_on_comment' => 0,
             'cf7_optin' => 1,
             'popup_enabled' => 0,
@@ -369,7 +369,7 @@ final class WP_Newslatter_Campaigns_Plugin {
             'webhook_urls' => '',
             'woocommerce_checkout_optin' => 1,
             'wp_user_optin' => 1,
-            'footer_text' => 'You are receiving this email because you subscribed to WordPress updates.',
+            'footer_text' => 'You are receiving this email because you subscribed to Garšu buķete shop updates.',
             'send_batch_size' => 20,
             'send_batch_interval' => 5,
             'send_hourly_limit' => 600,
@@ -393,7 +393,20 @@ final class WP_Newslatter_Campaigns_Plugin {
             'ga_utm_campaign' => 'wp-newslatter-campaigns',
         );
         $opt = get_option(self::OPTION, array());
-        return wp_parse_args(is_array($opt) ? $opt : array(), $defaults);
+        $settings = wp_parse_args(is_array($opt) ? $opt : array(), $defaults);
+        // Replace only the previous stock welcome copy. Preserve any text customised by the site owner.
+        $legacy_welcome_copy = array(
+            'welcome_email_subject' => 'Thank you for subscribing to WordPress updates',
+            'welcome_email_heading' => "You're officially in!",
+            'welcome_email_message' => "Thank you for subscribing. You'll now be among the first to hear about our latest prizes, giveaways and winner news.",
+            'footer_text' => 'You are receiving this email because you subscribed to WordPress updates.',
+        );
+        foreach ($legacy_welcome_copy as $key => $old_value) {
+            if (isset($settings[$key]) && $settings[$key] === $old_value) {
+                $settings[$key] = $defaults[$key];
+            }
+        }
+        return $settings;
     }
 
     private function is_post_smtp_active() {
@@ -2273,7 +2286,7 @@ final class WP_Newslatter_Campaigns_Plugin {
         if (!is_object($subscriber) || empty($subscriber->email) || !is_email($subscriber->email)) return false;
         $settings = $this->settings();
         $subject = trim((string)$settings['welcome_email_subject']);
-        if ($subject === '') $subject = __('Thank you for subscribing to WordPress updates', 'wp-newslatter-campaigns');
+        if ($subject === '') $subject = __('Thanks for subscribing to shop updates', 'wp-newslatter-campaigns');
         $subject = sanitize_text_field((string)apply_filters('wp_newslatter_campaigns_welcome_email_subject', $subject, $subscriber));
         $html = $this->welcome_email_html($subscriber);
         $ok = $this->send_html_mail($subscriber->email, $subject, $html, $subscriber);
@@ -2302,7 +2315,7 @@ final class WP_Newslatter_Campaigns_Plugin {
         }
         $logo_url = (string)apply_filters('wp_newslatter_campaigns_welcome_logo_url', $logo_url, $subscriber);
         $hero_image_url = (string)apply_filters('wp_newslatter_campaigns_welcome_hero_image_url', '', $subscriber);
-        $cta_url = (string)apply_filters('wp_newslatter_campaigns_welcome_cta_url', home_url('/prizes/'), $subscriber);
+        $cta_url = (string)apply_filters('wp_newslatter_campaigns_welcome_cta_url', (function_exists('wc_get_page_permalink') ? wc_get_page_permalink('shop') : home_url('/shop/')), $subscriber);
         $heading = trim((string)$settings['welcome_email_heading']);
         $message = trim((string)$settings['welcome_email_message']);
         $first_name = trim((string)($subscriber->first_name ?? ''));
@@ -2310,37 +2323,37 @@ final class WP_Newslatter_Campaigns_Plugin {
             ? sprintf(__('Hi %s,', 'wp-newslatter-campaigns'), $first_name)
             : __('Hi there,', 'wp-newslatter-campaigns');
         $site_name = trim((string)get_bloginfo('name')) ?: 'WordPress';
-        $preheader = __('Thank you for joining WordPress. The latest newsletter updates are coming your way.', 'wp-newslatter-campaigns');
+        $preheader = __('Thanks for joining our shop newsletter. Explore our products and seasonal favourites.', 'wp-newslatter-campaigns');
         $footer_text = trim((string)$settings['footer_text']);
         $unsubscribe_url = $this->unsubscribe_url($subscriber);
 
         $logo_html = $logo_url !== ''
             ? '<img src="' . esc_url($logo_url) . '" width="245" alt="' . esc_attr($site_name) . '" style="display:block;width:100%;max-width:245px;height:auto;border:0;margin:0 auto;">'
-            : '<div style="font-family:Arial,sans-serif;font-size:34px;line-height:1;font-weight:900;letter-spacing:-1px;color:#e5007e;text-align:center;">' . esc_html($site_name) . '</div>';
+            : '<div style="font-family:Arial,sans-serif;font-size:34px;line-height:1;font-weight:900;letter-spacing:-1px;color:#ed3038;text-align:center;">' . esc_html($site_name) . '</div>';
         $hero_image_html = $hero_image_url !== ''
             ? '<tr><td align="center" style="padding:0 28px 22px;"><img src="' . esc_url($hero_image_url) . '" width="190" alt="" style="display:block;width:100%;max-width:190px;height:auto;border:0;margin:0 auto;"></td></tr>'
             : '';
 
         $html = '<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . esc_html($settings['welcome_email_subject']) . '</title>'
             . '<style>@media only screen and (max-width:620px){.wpnc-email-shell{width:100%!important}.wpnc-email-pad{padding-left:24px!important;padding-right:24px!important}.wpnc-email-title{font-size:34px!important;line-height:1.05!important}.wpnc-email-benefit{display:block!important;width:100%!important;padding:0 0 12px!important}}</style></head>'
-            . '<body style="margin:0;padding:0;background:#f7eaf1;-webkit-text-size-adjust:100%;">'
+            . '<body style="margin:0;padding:0;background:#ffffff;-webkit-text-size-adjust:100%;">'
             . '<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">' . esc_html($preheader) . '</div>'
-            . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:#f7eaf1;"><tr><td align="center" style="padding:30px 12px;">'
-            . '<table role="presentation" class="wpnc-email-shell" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:28px;overflow:hidden;box-shadow:0 12px 34px rgba(91,15,60,.12);">'
+            . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:#ffffff;"><tr><td align="center" style="padding:30px 12px;">'
+            . '<table role="presentation" class="wpnc-email-shell" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:28px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.08);">'
             . '<tr><td align="center" style="padding:30px 28px 22px;background:#ffffff;">' . $logo_html . '</td></tr>'
-            . '<tr><td class="wpnc-email-pad" align="center" style="padding:44px 46px 38px;background:#e5007e;color:#ffffff;">'
+            . '<tr><td class="wpnc-email-pad" align="center" style="padding:44px 46px 38px;background:#ed3038;color:#ffffff;">'
             . '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;font-weight:700;">' . esc_html($greeting) . '</div>'
             . '<h1 class="wpnc-email-title" style="margin:10px 0 14px;font-family:Arial,sans-serif;font-size:44px;line-height:1.05;letter-spacing:-1.2px;color:#ffffff;">' . esc_html($heading) . '</h1>'
             . '<p style="margin:0;font-family:Arial,sans-serif;font-size:18px;line-height:1.6;color:#ffffff;">' . nl2br(esc_html($message)) . '</p></td></tr>'
             . $hero_image_html
             . '<tr><td class="wpnc-email-pad" style="padding:34px 38px 18px;background:#ffffff;">'
             . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
-            . '<td class="wpnc-email-benefit" width="33.33%" align="center" valign="top" style="padding:0 7px;"><div style="font-size:25px;line-height:1;">&#10024;</div><div style="margin-top:9px;font-family:Arial,sans-serif;font-size:14px;line-height:1.4;font-weight:700;color:#71104b;">Fresh prize launches</div></td>'
-            . '<td class="wpnc-email-benefit" width="33.33%" align="center" valign="top" style="padding:0 7px;"><div style="font-size:25px;line-height:1;">&#127873;</div><div style="margin-top:9px;font-family:Arial,sans-serif;font-size:14px;line-height:1.4;font-weight:700;color:#71104b;">Giveaway updates</div></td>'
-            . '<td class="wpnc-email-benefit" width="33.33%" align="center" valign="top" style="padding:0 7px;"><div style="font-size:25px;line-height:1;">&#127942;</div><div style="margin-top:9px;font-family:Arial,sans-serif;font-size:14px;line-height:1.4;font-weight:700;color:#71104b;">Winner news</div></td>'
+            . '<td class="wpnc-email-benefit" width="33.33%" align="center" valign="top" style="padding:0 7px;"><div style="font-size:25px;line-height:1;">&#128722;</div><div style="margin-top:9px;font-family:Arial,sans-serif;font-size:14px;line-height:1.4;font-weight:700;color:#aa1e24;">New products</div></td>'
+            . '<td class="wpnc-email-benefit" width="33.33%" align="center" valign="top" style="padding:0 7px;"><div style="font-size:25px;line-height:1;">&#127807;</div><div style="margin-top:9px;font-family:Arial,sans-serif;font-size:14px;line-height:1.4;font-weight:700;color:#aa1e24;">Seasonal favourites</div></td>'
+            . '<td class="wpnc-email-benefit" width="33.33%" align="center" valign="top" style="padding:0 7px;"><div style="font-size:25px;line-height:1;">&#10024;</div><div style="margin-top:9px;font-family:Arial,sans-serif;font-size:14px;line-height:1.4;font-weight:700;color:#aa1e24;">Shopping inspiration</div></td>'
             . '</tr></table></td></tr>'
-            . '<tr><td align="center" style="padding:20px 28px 42px;background:#ffffff;"><a href="' . esc_url($cta_url) . '" style="display:inline-block;padding:16px 30px;border-radius:999px;background:#71104b;color:#ffffff;font-family:Arial,sans-serif;font-size:16px;line-height:1;font-weight:800;text-decoration:none;">See the latest prizes</a></td></tr>'
-            . '<tr><td align="center" class="wpnc-email-pad" style="padding:24px 36px;background:#71104b;font-family:Arial,sans-serif;font-size:12px;line-height:1.6;color:#f9ddec;">'
+            . '<tr><td align="center" style="padding:20px 28px 42px;background:#ffffff;"><a href="' . esc_url($cta_url) . '" style="display:inline-block;padding:16px 30px;border-radius:8px;background:#ed3038;color:#ffffff;font-family:Arial,sans-serif;font-size:16px;line-height:1;font-weight:800;text-decoration:none;">Explore our shop</a></td></tr>'
+            . '<tr><td align="center" class="wpnc-email-pad" style="padding:24px 36px;background:#ed3038;font-family:Arial,sans-serif;font-size:12px;line-height:1.6;color:#ffffff;">'
             . ($footer_text !== '' ? esc_html($footer_text) . '<br>' : '')
             . '<a href="' . esc_url($unsubscribe_url) . '" style="color:#ffffff;text-decoration:underline;">Unsubscribe</a></td></tr>'
             . '</table></td></tr></table></body></html>';
