@@ -643,6 +643,24 @@ body.gb-store.wpbbshop-theme .gb-scroll-top:focus-visible {
 .gb-nav .wpbbshop-menu { display: flex; align-items: center; gap: 14px; margin: 0; padding: 0; list-style: none; }
 .gb-nav a, .gb-cart { color: var(--gb-ink); text-decoration: none; font-weight: 730; white-space: nowrap; }
 .gb-nav a:hover, .gb-cart:hover, .gb-language-menu > summary:hover { color: var(--gb-red); }
+/* Home is a small black house icon; About us follows it in the same menu. */
+.gb-nav .wpbbshop-menu .gb-nav-home-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #171717;
+    padding: 4px 2px;
+    text-decoration: none;
+}
+.gb-nav .wpbbshop-menu .gb-nav-home-link svg {
+    display: block;
+    width: 19px;
+    height: 19px;
+    flex: none;
+}
+.gb-nav .wpbbshop-menu .gb-nav-home-link:hover,
+.gb-nav .wpbbshop-menu .gb-nav-home-link:focus-visible { color: var(--gb-red); }
+
 .gb-nav a.gb-nav-contact {
     display: inline-flex;
     align-items: center;
