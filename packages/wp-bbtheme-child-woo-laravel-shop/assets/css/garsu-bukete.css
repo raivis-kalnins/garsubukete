@@ -1480,6 +1480,43 @@ body.gb-store .llg-search-result-price { color: var(--gb-grey) !important; }
 body.gb-store .llg-archive-page .llg-card-image-wrap {
     padding: 0 !important;
 }
+.gb-shop-sale {
+    margin-block: 20px;
+    padding: clamp(12px, 2vw, 22px);
+    border: 1px solid var(--gb-line);
+    border-radius: 14px;
+    background: #fff7f6;
+}
+.gb-shop-sale__heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    margin-bottom: 14px;
+}
+.gb-shop-sale__heading h2 {
+    margin: 0;
+    color: var(--gb-red);
+    font-size: clamp(1.25rem, 2.4vw, 1.75rem);
+}
+.gb-shop-sale__products {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+.gb-shop-sale__products > article { min-width: 0; }
+@media (max-width: 780px) {
+    .gb-shop-sale__products {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(176px, 48%);
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        padding-bottom: 6px;
+    }
+    .gb-shop-sale__products > article { scroll-snap-align: start; }
+}
 body.gb-store.wpbbshop-theme .llg-archive-page :is(.llg-card-media-main, .llg-card-media-secondary) {
     padding: 0 !important;
 }

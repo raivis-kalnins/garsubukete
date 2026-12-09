@@ -8,6 +8,26 @@ get_header();
 $sidebar_enabled = wpbbshop_get_theme_option('archive_sidebar', '1') === '1';
 $sidebar_html = $sidebar_enabled && function_exists('wpbbshop_wc_archive_sidebar') ? trim((string) wpbbshop_wc_archive_sidebar()) : '';
 $show_sidebar = $sidebar_enabled && $sidebar_html !== '';
+$sale_preview = [];
+$catalog_controls = [
+    'orderby', 'min_price', 'max_price', 'instock', 'onsale', 'wpbbshop_filter_search',
+    'product_search', 'in_stock', 'on_sale', 'min_rating', 'product_brand', 'product_cat',
+];
+if (is_shop() && !is_paged() && !is_search() && !is_filtered()
+    && !array_intersect($catalog_controls, array_keys($_GET))) {
+    $sale_ids = wc_get_product_ids_on_sale();
+    if ($sale_ids) {
+        $sale_preview = wc_get_products([
+            'include' => $sale_ids,
+            'status' => 'publish',
+            'visibility' => 'catalog',
+            'stock_status' => ['instock', 'onbackorder'],
+            'orderby' => 'modified',
+            'order' => 'DESC',
+            'limit' => 4,
+        ]);
+    }
+}
 ?>
 <main class="wpbbshop-archive-page wpbbshop-archive-v27 llg-archive-page">
     <div class="wpbbshop-container">
@@ -19,6 +39,22 @@ $show_sidebar = $sidebar_enabled && $sidebar_html !== '';
                 <?php echo wpbbshop_wc_archive_description(); ?>
             </div>
         </section>
+
+        <?php if ($sale_preview) : ?>
+            <section class="gb-shop-sale" aria-labelledby="gb-shop-sale-title">
+                <div class="gb-shop-sale__heading">
+                    <h2 id="gb-shop-sale-title"><?php echo esc_html(garsu_bukete_text('Akcijas preces', 'Products on sale', 'Товары со скидкой')); ?></h2>
+                    <a class="gb-featured-slider__all" href="<?php echo esc_url(add_query_arg('onsale', '1', garsu_bukete_wc_page_url('shop'))); ?>">
+                        <?php echo esc_html(garsu_bukete_text('Skatīt visas akcijas', 'View all offers', 'Все акции')); ?> <span aria-hidden="true">→</span>
+                    </a>
+                </div>
+                <div class="gb-shop-sale__products">
+                    <?php foreach ($sale_preview as $sale_product) : ?>
+                        <?php echo wpbbshop_green_product_card($sale_product); ?>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+        <?php endif; ?>
 
         <?php if ($show_sidebar) : ?>
             <button class="wpbbshop-mobile-filter-toggle" type="button" aria-expanded="false" aria-controls="wpbbshop-archive-filter">
