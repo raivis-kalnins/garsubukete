@@ -1289,6 +1289,32 @@ body.gb-store .wpbbshop-sale-badge-group .wpbbshop-sale-badge--discount {
     font-weight: 700;
 }
 .gb-footer .gb-install-links button:hover { border-color: #f09ba0; background: #3e2d2f; }
+
+/* Compact app install actions, aligned with the storefront's real PWA support. */
+.gb-footer .gb-install-links { align-items: stretch; gap: 9px; }
+.gb-footer .gb-install-links button {
+    box-sizing: border-box;
+    min-height: 50px;
+    padding: 8px 12px;
+    gap: 10px;
+    border-color: rgba(255,255,255,.35);
+    border-radius: 10px;
+    background: #fff;
+    color: #142038;
+    text-align: left;
+}
+.gb-footer .gb-install-links button > svg { width: 22px; height: 22px; flex: 0 0 22px; }
+.gb-install-button-copy { display: grid; gap: 1px; line-height: 1.2; }
+.gb-install-button-copy small { font-size: 10px; color: #52617c; font-weight: 650; text-transform: uppercase; letter-spacing: .01em; }
+.gb-install-button-copy strong { font-size: 13px; color: #101827; font-weight: 800; }
+.gb-footer .gb-install-links button:hover { background: #f4f6f9; border-color: #ed3038; }
+.gb-footer .gb-install-links button:focus-visible { outline: 2px solid #ed3038; outline-offset: 3px; }
+.gb-install-context { margin: 0 0 12px; color: #485269; font-size: .9rem; }
+.gb-install-note { margin: 18px 0 0; font-size: .8rem; color: #596375; }
+@media(max-width:400px) {
+    .gb-footer .gb-install-links button { flex: 1 1 100%; }
+}
+
 .gb-install-dialog {
     box-sizing: border-box;
     width: min(440px, calc(100% - 28px));
