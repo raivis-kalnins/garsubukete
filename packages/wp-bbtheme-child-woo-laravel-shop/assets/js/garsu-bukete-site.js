@@ -1,4 +1,13 @@
 (() => {
+    // On tablet and mobile, let visitors read the entire footer without
+    // the fixed quote button obscuring delivery methods or legal links.
+    const storeFooter = document.querySelector('.gb-footer');
+    if (storeFooter && 'IntersectionObserver' in window) {
+        const quoteObserver = new IntersectionObserver((entries) => {
+            document.body.classList.toggle('gb-footer-visible', entries[0].isIntersecting);
+        }, { threshold: 0, rootMargin: '0px 0px -8px 0px' });
+        quoteObserver.observe(storeFooter);
+    }
     const dialog = document.getElementById('gb-install-dialog');
     if (dialog) {
         let installPrompt;
