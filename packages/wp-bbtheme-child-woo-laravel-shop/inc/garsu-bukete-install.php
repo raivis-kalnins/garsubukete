@@ -23,11 +23,11 @@ function garsu_bukete_install_controls(): void {
         <div class="gb-install-links">
             <button type="button" data-gb-install="android" aria-haspopup="dialog">
                 <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M18 8.4 20 5l-1.2-.7-2.1 3.6a11 11 0 0 0-9.4 0L5.2 4.3 4 5l2 3.4A10 10 0 0 0 1 17h22a10 10 0 0 0-5-8.6ZM7 14a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm10 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>
-                <span class="gb-install-button-copy"><small><?php echo esc_html(garsu_bukete_text("Instalēt lietotni uz", "Install the app on", "Установить приложение на")); ?></small><strong>Android</strong></span>
+                <span class="gb-install-button-copy"><strong><?php echo esc_html(garsu_bukete_text('Instalēt', 'Install', 'Установить')); ?></strong></span>
             </button>
             <button type="button" data-gb-install="apple" aria-haspopup="dialog">
                 <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M15.9 4.2a4.8 4.8 0 0 0 1.2-3.4 4.8 4.8 0 0 0-3.2 1.6 4.6 4.6 0 0 0-1.2 3.3 4 4 0 0 0 3.2-1.5Zm3.3 8.2a4.6 4.6 0 0 1 2.2-3.9 4.8 4.8 0 0 0-3.8-2c-1.7-.2-3.3 1-4.2 1s-2.2-1-3.7-1c-1.9 0-3.6 1.1-4.6 2.7-2 3.4-.5 8.4 1.4 11.2.9 1.4 2 2.9 3.5 2.8 1.4 0 2-.9 3.7-.9s2.2.9 3.7.9 2.5-1.4 3.4-2.8c1-1.5 1.4-3 1.5-3.1-2-.9-3.1-2.8-3.1-4.9Z"/></svg>
-                <span class="gb-install-button-copy"><small><?php echo esc_html(garsu_bukete_text("Pievienot sākuma ekrānam", "Add to home screen", "Добавить на главный экран")); ?></small><strong>iPhone / iPad</strong></span>
+                <span class="gb-install-button-copy"><strong><?php echo esc_html(garsu_bukete_text('Instalēt', 'Install', 'Установить')); ?></strong></span>
             </button>
         </div>
     </section>
