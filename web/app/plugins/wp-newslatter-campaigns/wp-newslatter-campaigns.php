@@ -2313,7 +2313,8 @@ final class WP_Newslatter_Campaigns_Plugin {
             $logo = wp_get_attachment_image_src($custom_logo_id, 'full');
             if (is_array($logo) && !empty($logo[0])) $logo_url = (string)$logo[0];
         }
-        $logo_url = (string)apply_filters('wp_newslatter_campaigns_welcome_logo_url', $logo_url, $subscriber);
+        // Use the official Garšu buķete transparent brand logo for subscriber emails.
+        $logo_url = (string)apply_filters('wp_newslatter_campaigns_welcome_logo_url', 'https://garsubukete.lv/app/uploads/2026/12/garsu-bukete-logo-transparent.png', $subscriber);
         $hero_image_url = (string)apply_filters('wp_newslatter_campaigns_welcome_hero_image_url', '', $subscriber);
         $cta_url = (string)apply_filters('wp_newslatter_campaigns_welcome_cta_url', (function_exists('wc_get_page_permalink') ? wc_get_page_permalink('shop') : home_url('/shop/')), $subscriber);
         $heading = trim((string)$settings['welcome_email_heading']);
@@ -2328,7 +2329,7 @@ final class WP_Newslatter_Campaigns_Plugin {
         $unsubscribe_url = $this->unsubscribe_url($subscriber);
 
         $logo_html = $logo_url !== ''
-            ? '<img src="' . esc_url($logo_url) . '" width="245" alt="' . esc_attr($site_name) . '" style="display:block;width:100%;max-width:245px;height:auto;border:0;margin:0 auto;">'
+            ? '<img src="' . esc_url($logo_url) . '" width="160" alt="' . esc_attr($site_name) . '" style="display:block;width:100%;max-width:160px;height:auto;border:0;margin:0 auto;">'
             : '<div style="font-family:Arial,sans-serif;font-size:34px;line-height:1;font-weight:900;letter-spacing:-1px;color:#ed3038;text-align:center;">' . esc_html($site_name) . '</div>';
         $hero_image_html = $hero_image_url !== ''
             ? '<tr><td align="center" style="padding:0 28px 22px;"><img src="' . esc_url($hero_image_url) . '" width="190" alt="" style="display:block;width:100%;max-width:190px;height:auto;border:0;margin:0 auto;"></td></tr>'
