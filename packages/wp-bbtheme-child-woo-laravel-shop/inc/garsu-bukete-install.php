@@ -3,9 +3,48 @@
 defined('ABSPATH') || exit;
 
 add_filter('wp_theme_pwa_enabled', '__return_true');
+/**
+ * Generate properly sized PWA icons from the storefront's ORIGINAL Garšu buķete logo.
+ * Old files in assets/img contain a generic gift icon and must not be used.
+ * Derived PNGs are cached in WordPress uploads; the source remains in the child theme.
+ */
+function garsu_bukete_pwa_icon_url(int $size): string {
+    if (!in_array($size, [32, 180, 192, 512], true)) return '';
+    $source = get_stylesheet_directory() . '/assets/brand/garsu-bukete-logo-transparent.png';
+    $fallback = get_stylesheet_directory_uri() . '/assets/brand/garsu-bukete-logo-transparent.png';
+    if (!is_readable($source)) return $fallback;
+
+    $uploads = wp_upload_dir();
+    if (!empty($uploads['error']) || empty($uploads['basedir']) || empty($uploads['baseurl']) || !function_exists('imagecreatefrompng')) {
+        return $fallback;
+    }
+    $directory = trailingslashit($uploads['basedir']) . 'garsu-bukete-pwa';
+    $file = $directory . '/logo-' . $size . '.png';
+    $source_mtime = (int) filemtime($source);
+    if (!is_file($file) || (int) filemtime($file) < $source_mtime) {
+        if (!wp_mkdir_p($directory)) return $fallback;
+        $original = @imagecreatefrompng($source);
+        if (!$original) return $fallback;
+        $width = imagesx($original);
+        $height = imagesy($original);
+        $canvas = imagecreatetruecolor($size, $size);
+        if (!$canvas) { imagedestroy($original); return $fallback; }
+        $white = imagecolorallocate($canvas, 255, 255, 255);
+        imagefill($canvas, 0, 0, $white);
+        // Keep a little padding, ensuring the round logo fits in the app icon.
+        $scale = min(($size * .88) / max(1, $width), ($size * .88) / max(1, $height));
+        $out_w = max(1, (int) round($width * $scale));
+        $out_h = max(1, (int) round($height * $scale));
+        imagecopyresampled($canvas, $original, (int)(($size - $out_w) / 2), (int)(($size - $out_h) / 2), 0, 0, $out_w, $out_h, $width, $height);
+        $saved = @imagepng($canvas, $file, 6);
+        imagedestroy($canvas);
+        imagedestroy($original);
+        if (!$saved) return $fallback;
+    }
+    return add_query_arg('v', $source_mtime, trailingslashit($uploads['baseurl']) . 'garsu-bukete-pwa/logo-' . $size . '.png');
+}
 add_filter('wp_theme_pwa_icon_url', static function (string $url, int $size): string {
-    $icons = [32 => 'favicon-32.png', 180 => 'apple-touch-icon.png', 192 => 'site-icon-192.png', 512 => 'site-icon-512.png'];
-    return isset($icons[$size]) ? get_stylesheet_directory_uri() . '/assets/img/' . $icons[$size] : $url;
+    return garsu_bukete_pwa_icon_url($size) ?: $url;
 }, 10, 2);
 add_filter('wp_theme_project_theme_color', static function (string $color): string {
     return sanitize_hex_color(wpbbshop_get_theme_option('accent_color', '#ed3038')) ?: $color;
