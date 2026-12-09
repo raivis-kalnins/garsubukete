@@ -201,3 +201,16 @@ add_filter('gettext_wp-newslatter-campaigns', static function (string $translati
         default => $translation,
     };
 }, 10, 2);
+
+/** Keep shared frontend hCaptcha scripts in the active storefront language. */
+add_filter('script_loader_src', static function ($src, $handle) {
+    if (is_admin() || !is_string($src)) return $src;
+    $host = strtolower((string) wp_parse_url($src, PHP_URL_HOST));
+    if (!in_array($host, ['js.hcaptcha.com', 'hcaptcha.com', 'www.hcaptcha.com'], true) ||
+        wp_parse_url($src, PHP_URL_PATH) !== '/1/api.js') return $src;
+    $lang = function_exists('pll_current_language') ? pll_current_language('slug') : '';
+    if (!in_array($lang, ['lv', 'ru', 'en'], true)) {
+        $lang = substr(strtolower(get_locale()), 0, 2);
+    }
+    return add_query_arg('hl', in_array($lang, ['lv', 'ru', 'en'], true) ? $lang : 'lv', $src);
+}, 100, 2);

@@ -513,6 +513,11 @@ function garsu_bukete_footer(): string {
             <?php garsu_bukete_footer_badges('footer_payment_methods', garsu_bukete_text('Maksājumu metodes', 'Payment methods', 'Способы оплаты')); ?>
             <?php garsu_bukete_footer_badges('footer_delivery_partners', garsu_bukete_text('Piegādes partneri', 'Delivery partners', 'Партнёры по доставке')); ?>
         </div>
+        <div class="gb-wrap" style="display:flex;justify-content:flex-end;padding-top:6px;padding-bottom:8px;">
+            <a href="<?php echo esc_url(garsu_bukete_text('https://digitalpulse.click/lv/', 'https://digitalpulse.click/', 'https://digitalpulse.click/ru/')); ?>" aria-label="DigitalPulse" title="DigitalPulse" style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;opacity:.8;">
+                <svg width="20" height="20" viewBox="0 0 220 220" aria-hidden="true" focusable="false"><path fill="#ff591f" fill-rule="evenodd" d="M42 33h69a78 78 0 0 1 0 156H42z M80 70v82h31a41 41 0 0 0 0-82z"/><path d="M20 118h38l16-27 16 54 18-38 16 24h31l15-24 15 28h20" fill="none" stroke="#101827" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+        </div>
     </footer>
     <button class="llg-scroll-top gb-scroll-top" type="button" aria-label="<?php echo esc_attr(garsu_bukete_text('Uz lapas augšu', 'Back to top', 'Наверх')); ?>">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
