@@ -2,22 +2,37 @@
 /** Purchase terms and privacy policy for the classic WooCommerce checkout and order payment. */
 defined('ABSPATH') || exit;
 
+/** Used when installing or restoring pages. Normal requests show the editor's content. */
+function garsu_bukete_policy_content(string $type, string $language): string {
+    static $templates;
+    $templates ??= require dirname(__DIR__) . '/data/policies.php';
+    $email = sanitize_email(garsu_bukete_option('wholesale_email', 'pasutijumi@garsubukete.lv'));
+    $privacy_id = (int) get_option('wp_page_for_privacy_policy');
+    $privacy_paths = ['lv' => '/privatuma-politika/', 'en' => '/en/privacy-policy-en/', 'ru' => '/ru/politika-konfidentsialnosti/'];
+    $privacy_url = $privacy_id ? garsu_bukete_post_url($privacy_id, $language) : '';
+    return strtr($templates[$type][$language] ?? '', [
+        '{{company}}' => esc_html(garsu_bukete_option('company_name')),
+        '{{registration}}' => esc_html(garsu_bukete_option('registration_number')),
+        '{{address}}' => esc_html(garsu_bukete_option('legal_address')),
+        '{{mail}}' => '<a href="mailto:' . esc_attr($email) . '">' . esc_html($email) . '</a>',
+        '{{privacy}}' => esc_url($privacy_url ? wp_make_link_relative($privacy_url) : ($privacy_paths[$language] ?? '')),
+    ]);
+}
+
+// Keep the consent field visible on older installs awaiting the settings migration.
+add_filter('woocommerce_get_terms_page_id', static function ($id) {
+    return $id ?: (get_page_by_path('pirksanas-noteikumi')->ID ?? 0);
+});
 add_filter('woocommerce_privacy_policy_page_id', 'wpbbshop_polylang_translate_woo_page_id_312', 20);
 
 // Polylang determines the language from the request path. Keep it when WooCommerce
 // replaces the payment panel, updates shipping or submits an order via AJAX.
-add_filter('woocommerce_get_script_data', static function ($params, $handle) {
-    if (!is_array($params) || !in_array($handle, ['wc-checkout', 'wc-cart'], true) || !function_exists('pll_home_url')) {
-        return $params;
+add_filter('woocommerce_ajax_get_endpoint', static function (string $url): string {
+    if (!wpbbshop_polylang_current_slug_312() || !str_starts_with($url, home_url('/', 'relative') . '?wc-ajax=')) {
+        return $url;
     }
-    $home = wp_make_link_relative(pll_home_url());
-    foreach (['wc_ajax_url', 'checkout_url'] as $key) {
-        if (isset($params[$key]) && str_starts_with($params[$key], home_url('/', 'relative') . '?wc-ajax=')) {
-            $params[$key] = $home . strstr($params[$key], '?');
-        }
-    }
-    return $params;
-}, 20, 2);
+    return wp_make_link_relative(garsu_bukete_home_url()) . strstr($url, '?');
+});
 
 // Open both policies in full without replacing the customer's checkout form.
 remove_action('woocommerce_checkout_terms_and_conditions', 'wc_terms_and_conditions_page_content', 30);
@@ -30,7 +45,7 @@ add_filter('woocommerce_get_terms_and_conditions_checkbox_text', static function
     }
 
     $label = garsu_bukete_text(
-        'Piekrītu [terms] un [privacy_policy].',
+        str_contains($text, '[terms]') && str_contains($text, '[privacy_policy]') ? $text : 'Piekrītu [terms] un [privacy_policy].',
         'I agree to the [terms] and the [privacy_policy].',
         'Я принимаю [terms] и [privacy_policy].'
     );
@@ -42,20 +57,30 @@ add_filter('woocommerce_get_terms_and_conditions_checkbox_text', static function
     ]);
 });
 
-add_filter('woocommerce_get_privacy_policy_text', static function ($text, $type) {
+function garsu_bukete_privacy_notice(string $type, ?string $language = null): string {
     if ($type === 'checkout') {
         return garsu_bukete_text(
             'Jūsu datus izmantojam pasūtījuma izpildei, maksājuma apstrādei un piegādei.',
             'We use your details to fulfil your order, process your payment and arrange delivery.',
-            'Мы используем ваши данные для выполнения заказа, обработки платежа и доставки.'
+            'Мы используем ваши данные для выполнения заказа, обработки платежа и доставки.',
+            '', $language
         );
     }
     if ($type === 'registration') {
         return garsu_bukete_text(
             'Jūsu datus izmantojam konta izveidei un pārvaldībai. Plašāk par to, kā apstrādājam datus, skaidro [privacy_policy].',
             'We use your details to create and manage your account. See our [privacy_policy] for details.',
-            'Мы используем ваши данные для создания и управления учётной записью. Подробнее о защите данных см. [privacy_policy].'
+            'Мы используем ваши данные для создания и управления учётной записью. Подробнее о защите данных см. [privacy_policy].',
+            '', $language
         );
+    }
+    return '';
+}
+
+add_filter('woocommerce_get_privacy_policy_text', static function ($text, $type) {
+    $default = garsu_bukete_privacy_notice($type, 'lv');
+    if ($default && ($text === $default || str_starts_with($text, 'Your personal data will be used to '))) {
+        return garsu_bukete_privacy_notice($type);
     }
     return $text;
 }, 10, 2);

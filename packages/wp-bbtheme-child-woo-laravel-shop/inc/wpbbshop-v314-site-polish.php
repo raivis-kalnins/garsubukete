@@ -58,7 +58,12 @@ function wpbbshop_v314_virtual_page_data($path) {
         'en/contact' => array('Contact', 'contact', 'en'),
         'ru/kontakty' => array('Контакты', 'contact', 'ru'),
         'pirksanas-noteikumi' => array('Pirkšanas noteikumi', 'terms', 'lv'),
-        'terms-and-conditions' => array('Terms & conditions', 'terms', 'en'),
+        'terms-and-conditions' => array('Purchase terms', 'terms', 'en'),
+        'en/terms-and-conditions' => array('Purchase terms', 'terms', 'en'),
+        'ru/usloviya-pokupki' => array('Условия покупки', 'terms', 'ru'),
+        'privatuma-politika' => array('Privātuma politika', 'privacy', 'lv'),
+        'en/privacy-policy-en' => array('Privacy Policy', 'privacy', 'en'),
+        'ru/politika-konfidentsialnosti' => array('Политика конфиденциальности', 'privacy', 'ru'),
     );
     if (!isset($map[$path])) { return false; }
     $row = $map[$path];

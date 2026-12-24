@@ -408,7 +408,7 @@ add_action('woocommerce_shipping_init', function() {
         }
 
         public function calculate_shipping($package = array()) {
-            $this->add_delivery_rate($package, garsu_bukete_text(' — Bezmaksas', ' — Free', ' — Бесплатно'));
+            $this->add_delivery_rate($package, ' — Bezmaksas');
         }
     }
 
@@ -457,15 +457,45 @@ add_action('woocommerce_shipping_init', function() {
 
         public function calculate_shipping($package = array()) {
             if (wpbbshop_package_requires_quote($package)) {
-                $this->add_delivery_rate($package, garsu_bukete_text(' — Pēc vienošanās', ' — By arrangement', ' — По согласованию'), array('wpbbshop_quote' => 'yes'));
+                $this->add_delivery_rate($package, ' — Pēc vienošanās', array('wpbbshop_quote' => 'yes'));
             }
         }
     }
 });
 
 add_filter('woocommerce_shipping_package_name', function($name) {
-    return 'Piegāde';
+    return garsu_bukete_text('Piegāde', 'Delivery', 'Доставка');
 }, 20);
+
+// Rates are cached in the cart session across language switches. Translate the
+// theme defaults on display, keeping any merchant-defined method names intact.
+add_filter('woocommerce_shipping_rate_label', static function ($label, $rate) {
+    $method = $rate->get_method_id();
+    $names = [
+        'wpbbshop_pickup'           => ['Saņemšana pēc vienošanās', 'Collection by arrangement', 'Самовывоз по договорённости'],
+        'wpbbshop_omniva'           => ['Omniva pakomāts', 'Omniva parcel locker', 'Постамат Omniva'],
+        'wpbbshop_unisend_parcel'   => ['Unisend pakomāts', 'Unisend parcel locker', 'Постамат Unisend'],
+        'wpbbshop_latvijas_pasts'   => ['Latvijas Pasts pakomāts', 'Latvijas Pasts parcel locker', 'Постамат Latvijas Pasts'],
+        'wpbbshop_unisend_courier'  => ['UNISEND Kurjers (līdz 30 kg)', 'UNISEND courier (up to 30 kg)', 'Курьер UNISEND (до 30 кг)'],
+        'wpbbshop_oversize_courier' => ['Lielgabarīta piegāde', 'Oversized delivery', 'Доставка крупногабаритных товаров'],
+    ];
+    if (!isset($names[$method])) {
+        return $label;
+    }
+    $suffix = '';
+    if ($method === 'wpbbshop_pickup') {
+        $label = preg_replace('/ — (Bezmaksas|Free|Бесплатно)$/u', '', $label);
+        $suffix = garsu_bukete_text(' — Bezmaksas', ' — Free', ' — Бесплатно');
+    } elseif ($method === 'wpbbshop_oversize_courier') {
+        $label = preg_replace('/ — (Pēc vienošanās|By arrangement|По согласованию)$/u', '', $label);
+        $suffix = garsu_bukete_text(' — Pēc vienošanās', ' — By arrangement', ' — По согласованию');
+    }
+    return ($label === $names[$method][0] ? garsu_bukete_text(...$names[$method]) : $label) . $suffix;
+}, 20, 2);
+
+add_filter('woocommerce_rate_label', static function ($label) {
+    return $label === 'Nodokļi' ? garsu_bukete_text('Nodokļi', 'Tax', 'Налог') : $label;
+});
 
 add_filter('woocommerce_shipping_methods', function($methods) {
     $methods['wpbbshop_pickup'] = 'WC_Shipping_Wpbbshop_Pickup';
@@ -628,14 +658,28 @@ add_action('woocommerce_process_product_meta', function($post_id) {
 add_filter('woocommerce_checkout_fields', function($fields) {
     if (!isset($fields['billing'])) { $fields['billing'] = array(); }
     $fields['billing']['billing_customer_type'] = array(
-        'type'=>'select','label'=>'Pircēja veids','required'=>true,'priority'=>5,
-        'options'=>array('physical'=>'Fiziska persona','company'=>'Juridiska persona'),'class'=>array('form-row-wide')
+        'type'=>'select','label'=>garsu_bukete_text('Pircēja veids', 'Customer type', 'Тип покупателя'),'required'=>true,'priority'=>5,
+        'options'=>array(
+            'physical'=>garsu_bukete_text('Fiziska persona', 'Individual', 'Физическое лицо'),
+            'company'=>garsu_bukete_text('Juridiska persona', 'Company', 'Юридическое лицо'),
+        ), 'class'=>array('form-row-wide')
     );
     if (isset($fields['billing']['billing_first_name'])) { $fields['billing']['billing_first_name']['required']=false; $fields['billing']['billing_first_name']['priority']=10; $fields['billing']['billing_first_name']['class']=array('form-row-first','wpbbshop-physical-field'); }
     if (isset($fields['billing']['billing_last_name'])) { $fields['billing']['billing_last_name']['required']=false; $fields['billing']['billing_last_name']['priority']=20; $fields['billing']['billing_last_name']['class']=array('form-row-last','wpbbshop-physical-field'); }
-    if (isset($fields['billing']['billing_company'])) { $fields['billing']['billing_company']['required']=false; $fields['billing']['billing_company']['label']='Uzņēmuma nosaukums'; $fields['billing']['billing_company']['priority']=30; $fields['billing']['billing_company']['class']=array('form-row-wide','wpbbshop-company-field'); }
-    $fields['billing']['billing_company_id'] = array('type'=>'text','label'=>'Reģ. nr. / PVN nr. (ja ir)','required'=>false,'priority'=>31,'class'=>array('form-row-wide','wpbbshop-company-field'));
-    $fields['billing']['billing_legal_address'] = array('type'=>'textarea','label'=>'Juridiskā adrese','required'=>false,'priority'=>32,'class'=>array('form-row-wide','wpbbshop-company-field'),'custom_attributes'=>array('rows'=>2));
+    if (isset($fields['billing']['billing_company'])) {
+        $fields['billing']['billing_company']['required'] = false;
+        $fields['billing']['billing_company']['label'] = garsu_bukete_text('Uzņēmuma nosaukums', 'Company name', 'Название компании');
+        $fields['billing']['billing_company']['priority'] = 30;
+        $fields['billing']['billing_company']['class'] = array('form-row-wide','wpbbshop-company-field');
+    }
+    $fields['billing']['billing_company_id'] = array(
+        'type'=>'text','label'=>garsu_bukete_text('Reģ. nr. / PVN nr.', 'Registration or VAT number', 'Регистрационный номер или номер НДС'),
+        'required'=>false,'priority'=>31,'class'=>array('form-row-wide','wpbbshop-company-field'),
+    );
+    $fields['billing']['billing_legal_address'] = array(
+        'type'=>'textarea','label'=>garsu_bukete_text('Juridiskā adrese', 'Registered address', 'Юридический адрес'),
+        'required'=>false,'priority'=>32,'class'=>array('form-row-wide','wpbbshop-company-field'),'custom_attributes'=>array('rows'=>2),
+    );
     foreach (array('billing_address_1','billing_address_2','billing_city','billing_state','billing_postcode') as $key) { unset($fields['billing'][$key]); }
     $fields['billing']['billing_country'] = array('type'=>'hidden','required'=>true,'priority'=>39,'default'=>'LV','class'=>array('wpbbshop-country-fixed'));
     if (isset($fields['shipping']['shipping_country'])) {
@@ -644,10 +688,27 @@ add_filter('woocommerce_checkout_fields', function($fields) {
         $fields['shipping']['shipping_country']['default'] = 'LV';
         $fields['shipping']['shipping_country']['class'] = array('wpbbshop-country-fixed');
     }
-    if (isset($fields['billing']['billing_phone'])) { $fields['billing']['billing_phone']['priority']=40; $fields['billing']['billing_phone']['required']=true; $fields['billing']['billing_phone']['label']='Tālruņa numurs'; }
-    if (isset($fields['billing']['billing_email'])) { $fields['billing']['billing_email']['priority']=50; $fields['billing']['billing_email']['required']=true; $fields['billing']['billing_email']['label']='E-pasts'; }
+    if (isset($fields['billing']['billing_phone'])) {
+        $fields['billing']['billing_phone']['priority'] = 40;
+        $fields['billing']['billing_phone']['required'] = true;
+        $fields['billing']['billing_phone']['label'] = garsu_bukete_text('Tālruņa numurs', 'Phone number', 'Номер телефона');
+    }
+    if (isset($fields['billing']['billing_email'])) {
+        $fields['billing']['billing_email']['priority'] = 50;
+        $fields['billing']['billing_email']['required'] = true;
+        $fields['billing']['billing_email']['label'] = garsu_bukete_text('E-pasts', 'Email address', 'Электронная почта');
+    }
     return $fields;
 }, 50);
+
+// The checkout hides and disables the inactive customer fields. Mark the
+// visible ones as required without making both sets mandatory on the server.
+add_filter('woocommerce_form_field_args', static function ($args, $key) {
+    if ($key !== 'billing_company_id' && array_intersect(['wpbbshop-physical-field', 'wpbbshop-company-field'], (array) $args['class'])) {
+        $args['required'] = true;
+    }
+    return $args;
+}, 10, 2);
 
 function wpbbshop_lines_to_locker_list($value) {
     $lines = preg_split('/\r\n|\r|\n/', (string)$value);
@@ -699,24 +760,42 @@ function wpbbshop_locker_suggestions() {
 
 
 add_action('woocommerce_after_checkout_billing_form', function($checkout) {
-    echo '<section class="wpbbshop-delivery-fields"><h3>Piegādes informācija</h3>';
+    echo '<section class="wpbbshop-delivery-fields"><h3>' . esc_html(garsu_bukete_text('Piegādes informācija', 'Delivery details', 'Данные для доставки')) . '</h3>';
     echo '<div class="wpbbshop-parcel-fields">';
     echo '<input type="hidden" id="wpbbshop_locker_provider" name="wpbbshop_locker_provider" value="' . esc_attr($checkout->get_value('wpbbshop_locker_provider')) . '">';
     woocommerce_form_field('wpbbshop_locker_location', array(
         'type'=>'text',
-        'label'=>'Pakomāts / adrese',
-        'required'=>false,
+        'label'=>garsu_bukete_text('Pakomāts / adrese', 'Parcel locker and address', 'Постамат и адрес'),
+        'required'=>true,
         'class'=>array('form-row-wide'),
         'custom_attributes'=>array('list'=>'wpbbshop-locker-options','autocomplete'=>'off'),
-        'placeholder'=>'Sāc rakstīt vai izvēlies no saraksta'
+        'placeholder'=>garsu_bukete_text('Sāc rakstīt vai izvēlies no saraksta', 'Type or choose from the list', 'Введите данные или выберите из списка')
     ), $checkout->get_value('wpbbshop_locker_location'));
-    echo '<datalist id="wpbbshop-locker-options"></datalist><p class="wpbbshop-field-help">Izvēlies konkrēto pakomātu; ja saraksts nav ielādēts, ieraksti precīzu pakomāta nosaukumu un adresi.</p></div>';
+    echo '<datalist id="wpbbshop-locker-options"></datalist><p class="wpbbshop-field-help">' . esc_html(garsu_bukete_text(
+        'Izvēlies pakomātu. Ja saraksts nav ielādēts, ieraksti precīzu pakomāta nosaukumu un adresi.',
+        'Choose a parcel locker. If the list does not load, enter the exact locker name and address.',
+        'Выберите постамат. Если список не загружается, укажите точное название и адрес постамата.'
+    )) . '</p></div>';
 
     echo '<div class="wpbbshop-courier-fields">';
-    woocommerce_form_field('wpbbshop_delivery_address', array('type'=>'text','label'=>'Piegādes adrese','required'=>false,'class'=>array('form-row-wide'),'placeholder'=>'Iela, mājas numurs, dzīvoklis'), $checkout->get_value('wpbbshop_delivery_address'));
-    woocommerce_form_field('wpbbshop_delivery_city', array('type'=>'text','label'=>'Pilsēta / apdzīvota vieta','required'=>false,'class'=>array('form-row-first')), $checkout->get_value('wpbbshop_delivery_city'));
-    woocommerce_form_field('wpbbshop_delivery_postcode', array('type'=>'text','label'=>'Pasta indekss','required'=>false,'class'=>array('form-row-last'),'placeholder'=>'LV-5001'), $checkout->get_value('wpbbshop_delivery_postcode'));
-    echo '<p class="wpbbshop-field-help wpbbshop-courier-help">Piegādes maksa redzama pasūtījuma kopsavilkumā. Lielgabarīta piegādes cenu saskaņo ar Garšu buķete.</p></div>';
+    woocommerce_form_field('wpbbshop_delivery_address', array(
+        'type'=>'text','label'=>garsu_bukete_text('Piegādes adrese', 'Delivery address', 'Адрес доставки'),
+        'required'=>true,'class'=>array('form-row-wide'),
+        'placeholder'=>garsu_bukete_text('Iela, mājas numurs, dzīvoklis', 'Street, house number, flat', 'Улица, номер дома, квартира'),
+    ), $checkout->get_value('wpbbshop_delivery_address'));
+    woocommerce_form_field('wpbbshop_delivery_city', array(
+        'type'=>'text','label'=>garsu_bukete_text('Pilsēta / apdzīvota vieta', 'Town or city', 'Город или населённый пункт'),
+        'required'=>true,'class'=>array('form-row-first'),
+    ), $checkout->get_value('wpbbshop_delivery_city'));
+    woocommerce_form_field('wpbbshop_delivery_postcode', array(
+        'type'=>'text','label'=>garsu_bukete_text('Pasta indekss', 'Postcode', 'Почтовый индекс'),
+        'required'=>true,'class'=>array('form-row-last'),'placeholder'=>'LV-5001',
+    ), $checkout->get_value('wpbbshop_delivery_postcode'));
+    echo '<p class="wpbbshop-field-help wpbbshop-courier-help">' . esc_html(garsu_bukete_text(
+        'Piegādes maksa redzama pasūtījuma kopsavilkumā. Lielgabarīta piegādes cenu saskaņo ar Garšu buķete.',
+        'The order summary shows the delivery charge. Contact Garšu buķete to agree on the cost of oversized delivery.',
+        'Стоимость доставки указана в итогах заказа. Стоимость доставки крупногабаритных товаров согласуйте с Garšu buķete.'
+    )) . '</p></div>';
     echo '</section>';
 });
 
@@ -729,22 +808,31 @@ add_filter('woocommerce_checkout_posted_data', function($data) {
 add_action('woocommerce_after_checkout_validation', function($data, $errors) {
     $type = isset($_POST['billing_customer_type']) ? wc_clean(wp_unslash($_POST['billing_customer_type'])) : 'physical';
     if ($type === 'company') {
-        if (empty($_POST['billing_company'])) { $errors->add('billing_company', 'Lūdzu, ievadi uzņēmuma nosaukumu.'); }
-        if (empty($_POST['billing_legal_address'])) { $errors->add('billing_legal_address', 'Lūdzu, ievadi juridisko adresi.'); }
+        $required = [
+            'billing_company' => garsu_bukete_text('Lūdzu, ievadi uzņēmuma nosaukumu.', 'Enter the company name.', 'Укажите название компании.'),
+            'billing_legal_address' => garsu_bukete_text('Lūdzu, ievadi juridisko adresi.', 'Enter the registered address.', 'Укажите юридический адрес.'),
+        ];
     } else {
-        if (empty($_POST['billing_first_name'])) { $errors->add('billing_first_name', 'Lūdzu, ievadi vārdu.'); }
-        if (empty($_POST['billing_last_name'])) { $errors->add('billing_last_name', 'Lūdzu, ievadi uzvārdu.'); }
+        $required = [
+            'billing_first_name' => garsu_bukete_text('Lūdzu, ievadi vārdu.', 'Enter your first name.', 'Укажите имя.'),
+            'billing_last_name' => garsu_bukete_text('Lūdzu, ievadi uzvārdu.', 'Enter your last name.', 'Укажите фамилию.'),
+        ];
     }
 
     $method = '';
     if (!empty($_POST['shipping_method']) && is_array($_POST['shipping_method'])) { $method = wc_clean(reset($_POST['shipping_method'])); }
     if (wpbbshop_is_parcel_shipping($method)) {
-        if (empty($_POST['wpbbshop_locker_location'])) { $errors->add('wpbbshop_locker_location', 'Lūdzu, izvēlies vai ievadi pakomātu.'); }
+        $required['wpbbshop_locker_location'] = garsu_bukete_text('Lūdzu, izvēlies vai ievadi pakomātu.', 'Choose or enter a parcel locker.', 'Выберите или укажите постамат.');
     }
     if (wpbbshop_is_courier_shipping($method)) {
-        if (empty($_POST['wpbbshop_delivery_address'])) { $errors->add('wpbbshop_delivery_address', 'Lūdzu, ievadi kurjera piegādes adresi.'); }
-        if (empty($_POST['wpbbshop_delivery_city'])) { $errors->add('wpbbshop_delivery_city', 'Lūdzu, ievadi pilsētu vai apdzīvoto vietu.'); }
-        if (empty($_POST['wpbbshop_delivery_postcode'])) { $errors->add('wpbbshop_delivery_postcode', 'Lūdzu, ievadi pasta indeksu.'); }
+        $required['wpbbshop_delivery_address'] = garsu_bukete_text('Lūdzu, ievadi kurjera piegādes adresi.', 'Enter the courier delivery address.', 'Укажите адрес для курьерской доставки.');
+        $required['wpbbshop_delivery_city'] = garsu_bukete_text('Lūdzu, ievadi pilsētu vai apdzīvoto vietu.', 'Enter your town or city.', 'Укажите город или населённый пункт.');
+        $required['wpbbshop_delivery_postcode'] = garsu_bukete_text('Lūdzu, ievadi pasta indeksu.', 'Enter your postcode.', 'Укажите почтовый индекс.');
+    }
+    foreach ($required as $key => $message) {
+        if (empty($_POST[$key])) {
+            $errors->add($key, $message, ['id' => $key]);
+        }
     }
 }, 10, 2);
 
@@ -785,11 +873,11 @@ add_action('woocommerce_admin_order_data_after_shipping_address', function($orde
 
 add_filter('woocommerce_email_order_meta_fields', function($fields, $sent_to_admin, $order) {
     $provider = $order->get_meta('_wpbbshop_locker_provider'); $locker = $order->get_meta('_wpbbshop_locker_location');
-    if ($provider || $locker) { $fields['wpbbshop_locker'] = array('label'=>'Pakomāts','value'=>trim(ucwords(str_replace('-', ' ', $provider)).' '.$locker)); }
+    if ($provider || $locker) { $fields['wpbbshop_locker'] = array('label'=>garsu_bukete_text('Pakomāts', 'Parcel locker', 'Постамат'),'value'=>trim(ucwords(str_replace('-', ' ', $provider)).' '.$locker)); }
     $reg = $order->get_meta('_billing_company_id');
     $legal = $order->get_meta('_billing_legal_address');
-    if ($reg) { $fields['wpbbshop_company_id'] = array('label'=>'Reģ. nr. / PVN nr.','value'=>$reg); }
-    if ($legal) { $fields['wpbbshop_legal_address'] = array('label'=>'Juridiskā adrese','value'=>$legal); }
+    if ($reg) { $fields['wpbbshop_company_id'] = array('label'=>garsu_bukete_text('Reģ. nr. / PVN nr.', 'Registration or VAT number', 'Регистрационный номер или номер НДС'),'value'=>$reg); }
+    if ($legal) { $fields['wpbbshop_legal_address'] = array('label'=>garsu_bukete_text('Juridiskā adrese', 'Registered address', 'Юридический адрес'),'value'=>$legal); }
     return $fields;
 }, 10, 3);
 
@@ -858,7 +946,38 @@ add_filter('woocommerce_available_payment_gateways', function($gateways) {
     return $gateways;
 }, 50);
 
-/* Keep WooCommerce's no-gateway state readable and in Latvian. Gateway activation remains an admin/payment-provider setting. */
+// Translate the original checkout defaults only. Custom gateway settings stay in effect.
+add_filter('woocommerce_gateway_title', static function ($title, $id) {
+    if ($id === 'bacs' && $title === 'Bankas pārskaitījums') {
+        return garsu_bukete_text($title, 'Bank transfer', 'Банковский перевод');
+    }
+    if ($id === 'cod' && $title === 'Skaidrā naudā, saņemot pasūtījumu') {
+        return garsu_bukete_text($title, 'Cash on collection', 'Наличными при получении');
+    }
+    if ($id === 'makecommerce' && $title === 'Bank-links or credit card') {
+        return garsu_bukete_text('Internetbanka vai maksājumu karte', 'Online banking or card', 'Интернет-банк или карта');
+    }
+    return $title;
+}, 10, 2);
+
+add_filter('woocommerce_gateway_description', static function ($description, $id) {
+    if ($id === 'bacs' && $description === 'Apmaksa pēc rēķina saņemšanas. Maksājuma uzdevumā lūdzam norādīt rēķina numuru.') {
+        return garsu_bukete_text(
+            $description,
+            'Pay when you receive the invoice. Use the invoice number as the payment reference.',
+            'Оплатите заказ после получения счёта. В назначении платежа укажите номер счёта.'
+        );
+    }
+    if ($id === 'cod' && $description === 'Pieejams tikai, izvēloties saņemšanu pēc vienošanās.') {
+        return garsu_bukete_text($description, 'Only available for collection by arrangement.', 'Доступно только при самовывозе по договорённости.');
+    }
+    return $description;
+}, 10, 2);
+
 add_filter('woocommerce_no_available_payment_methods_message', function($message) {
-    return 'Pašlaik nav pieejama neviena maksājuma metode. Lūdzu, sazinies ar Garšu buķete, lai vienotos par apmaksu.';
+    return garsu_bukete_text(
+        'Pašlaik nav pieejama neviena maksājuma metode. Lūdzu, sazinies ar Garšu buķete, lai vienotos par apmaksu.',
+        'No payment methods are currently available. Please contact Garšu buķete to arrange payment.',
+        'В данный момент способы оплаты недоступны. Свяжитесь с Garšu buķete, чтобы согласовать оплату.'
+    );
 });

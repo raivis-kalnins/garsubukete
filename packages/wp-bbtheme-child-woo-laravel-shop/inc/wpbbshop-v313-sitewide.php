@@ -40,7 +40,6 @@ add_action('template_redirect', 'wpbbshop_v313_direct_feed_route', 0);
 
 /** Managed contact + terms pages. Do not overwrite an existing editor-created page. */
 function wpbbshop_v313_page_content($key, $lang, bool $editable = true) {
-    $brand = 'Garšu buķete';
     $copy = function($lv, $en, $ru) use ($lang) {
         return array('en'=>$en, 'ru'=>$ru)[$lang] ?? $lv;
     };
@@ -50,30 +49,7 @@ function wpbbshop_v313_page_content($key, $lang, bool $editable = true) {
         }
         return '<section class="llg-info-pro"><div class="llg-info-intro"><span>Garšu buķete</span><h2>' . esc_html($copy('Sazinies ar mums', 'Contact us', 'Свяжитесь с нами')) . '</h2><p>' . esc_html($copy('Jautājumi par sortimentu vai pasūtījumu? Sazinies, izmantojot zemāk norādīto kontaktinformāciju.', 'Questions about our products or your order? Get in touch using the business details below.', 'Есть вопросы о товарах или заказе? Свяжитесь с нами, используя указанные ниже данные.')) . '</p></div><div class="llg-contact-managed"><h3>' . esc_html($copy('Raksti mums', 'Write to us', 'Напишите нам')) . '</h3>[wpbbshop_contact_form]</div>[garsu_bukete_business_details]</section>';
     }
-    $cards = array(
-        array(
-            $copy('Pasūtījumi un cenas', 'Orders and prices', 'Заказы и цены'),
-            $copy('Preces cena un pieejamība ir norādīta tās lapā. Ja pirms pasūtījuma izpildes nepieciešamas izmaiņas, tās tiek saskaņotas ar klientu.', 'The product page shows its price and availability. Any necessary changes are confirmed with the customer before fulfilment.', 'Цена и наличие товара указаны на его странице. Необходимые изменения перед выполнением заказа согласуются с покупателем.')
-        ),
-        array(
-            $copy('Apmaksa', 'Payment', 'Оплата'),
-            $copy('Pasūtījumam pieejamie apmaksas veidi tiek parādīti noformēšanas laikā.', 'The payment methods available for your order are shown during checkout.', 'Доступные способы оплаты отображаются при оформлении заказа.')
-        ),
-        array(
-            $copy('Piegāde', 'Delivery', 'Доставка'),
-            $copy('Piegādes veidi un izmaksas ir atkarīgas no precēm un galamērķa un tiek parādītas noformēšanas laikā.', 'Delivery methods and costs depend on the products and destination and are shown during checkout.', 'Способы и стоимость доставки зависят от товаров и адреса и отображаются при оформлении заказа.')
-        ),
-        array(
-            $copy('Atgriešana un garantija', 'Returns and warranty', 'Возврат и гарантия'),
-            $copy('Atgriešana, pretenzijas un garantijas pieteikumi tiek izskatīti saskaņā ar piemērojamajiem Latvijas normatīvajiem aktiem.', 'Returns, complaints and warranty claims are handled in accordance with applicable Latvian law.', 'Возвраты, претензии и гарантийные обращения рассматриваются в соответствии с законодательством Латвии.')
-        ),
-    );
-    $html = '<section class="llg-info-pro"><div class="llg-info-intro"><span>' . esc_html($copy('PIRKŠANAS NOTEIKUMI', 'PURCHASE TERMS', 'УСЛОВИЯ ПОКУПКИ')) . '</span><h2>' . esc_html($copy('Informācija par pirkumiem internetā', 'Online purchase information', 'Информация о покупках онлайн')) . '</h2><p>' . esc_html($copy('Galvenā informācija par pasūtīšanu, apmaksu, piegādi un atgriešanu veikalā Garšu buķete.', 'Key information about ordering, payment, delivery and returns from Garšu buķete.', 'Основная информация о заказе, оплате, доставке и возврате товаров ' . $brand . '.')) . '</p></div><div class="llg-info-cards">';
-    foreach ($cards as $card) {
-        $html .= '<article><h3>' . esc_html($card[0]) . '</h3><p>' . esc_html($card[1]) . '</p></article>';
-    }
-    $html .= '</div><div class="llg-info-split"><div><h3>' . esc_html($copy('Pirms pasūtījuma', 'Before placing an order', 'Перед оформлением заказа')) . '</h3><ul><li>' . esc_html($copy('Pārbaudi preces aprakstu un cenu.', 'Check the product description and price.', 'Проверьте описание и цену товара.')) . '</li><li>' . esc_html($copy('Izvēlies pieejamo piegādes un apmaksas veidu.', 'Choose an available delivery and payment method.', 'Выберите доступный способ доставки и оплаты.')) . '</li><li>' . esc_html($copy('Pārbaudi kontaktinformāciju un piegādes adresi.', 'Check your contact and delivery details.', 'Проверьте контактные данные и адрес доставки.')) . '</li></ul></div><div><h3>' . esc_html($copy('Nepieciešama palīdzība?', 'Need help?', 'Нужна помощь?')) . '</h3><p>' . esc_html($copy('Jautājumu gadījumā sazinies ar Garšu buķete, izmantojot kontaktinformāciju šajā vietnē.', 'Contact Garšu buķete using the details on this site if you need help.', 'Если нужна помощь, свяжитесь с ' . $brand . ' по контактам, указанным на сайте.')) . '</p></div></div></section>';
-    return $html;
+    return garsu_bukete_policy_content($key, $lang);
 }
 
 function wpbbshop_v313_upsert_missing_page($slug, $title, $content, $excerpt, $lang) {

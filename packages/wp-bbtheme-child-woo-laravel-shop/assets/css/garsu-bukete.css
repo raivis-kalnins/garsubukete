@@ -51,6 +51,17 @@
     .gb-store .llg-commerce-shell :is(.llg-cart-summary-card table.shop_table, .woocommerce-checkout-review-order-table) tr.woocommerce-shipping-totals {
         grid-template-columns: minmax(0, 1fr) !important;
     }
+    /* The legacy cart table gives each heading 37% of its grid cell. */
+    .gb-store .llg-cart-summary-card table.shop_table th {
+        width: auto !important;
+    }
+    .gb-store .llg-commerce-shell :is(.llg-cart-summary-card table.shop_table, .woocommerce-checkout-review-order-table) tr.order-total {
+        grid-template-columns: minmax(min-content, 1fr) minmax(0, 2fr) !important;
+    }
+    .gb-store .llg-commerce-shell .order-total .includes_tax {
+        display: block;
+        white-space: normal;
+    }
     .gb-store .llg-commerce-shell :is(.woocommerce-shipping-methods, .wc_payment_methods) > li {
         border: 1px solid var(--gb-line) !important;
         border-radius: var(--gb-button-radius) !important;
@@ -84,7 +95,45 @@
     }
     .gb-store .llg-commerce-shell :is(.llg-checkout-step, .llg-woo-back-link) { background: var(--gb-red) !important; color: #fff !important; }
     .gb-store .llg-commerce-shell .llg-woo-kicker { color: #a71c2a !important; }
+    .gb-store #payment .place-order .woocommerce-form__label-for-checkbox {
+        position: relative;
+        display: block !important;
+        min-height: 24px;
+        padding-inline-start: 29px;
+        line-height: 1.55 !important;
+        text-align: start;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+    }
+    .gb-store #payment .place-order .woocommerce-form__label-for-checkbox input[type="checkbox"] {
+        position: absolute;
+        inset: 2px auto auto 0;
+        width: 19px !important;
+        height: 19px !important;
+        margin: 0 !important;
+        accent-color: #ac1d2a;
+    }
+    .gb-store .woocommerce-terms-and-conditions-checkbox-text a {
+        color: #a71c2a !important;
+        text-decoration: underline !important;
+        text-underline-offset: 2px;
+        font-weight: 700;
+    }
 }
+.gb-store .gb-policy {
+    max-width: 78ch;
+    margin-inline: auto;
+    overflow-wrap: anywhere;
+    line-height: 1.65;
+}
+.gb-store .gb-policy h2 {
+    margin: 1.45em 0 .55em;
+    font-size: clamp(1.15rem, 3vw, 1.45rem);
+    line-height: 1.25;
+}
+.gb-store .gb-policy :is(ol, ul) { padding-inline-start: 1.5em; }
+.gb-store .gb-policy li + li { margin-top: .5em; }
+.gb-store .gb-policy a { color: #a71c2a; text-decoration: underline; }
 .gb-404 { padding-block: clamp(24px, 5.5vw, 78px); }
 .gb-404-card {
     display: grid;
@@ -1325,7 +1374,7 @@ body.gb-store .wpbbshop-sale-badge-group .wpbbshop-sale-badge--discount {
 .gb-footer .gb-install-links button:hover { border-color: #f09ba0; background: #3e2d2f; }
 
 /* Compact app install actions, aligned with the storefront's real PWA support. */
-.gb-footer .gb-install-links { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 8px; }
+.gb-footer .gb-install-links { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
 .gb-footer .gb-install-links button {
     box-sizing: border-box;
     min-height: 42px;
@@ -1347,11 +1396,6 @@ body.gb-store .wpbbshop-sale-badge-group .wpbbshop-sale-badge--discount {
 .gb-footer .gb-install-links button:focus-visible { outline: 2px solid #ed3038; outline-offset: 3px; }
 .gb-install-context { margin: 0 0 12px; color: #485269; font-size: .9rem; }
 .gb-install-note { margin: 18px 0 0; font-size: .8rem; color: #596375; }
-@media(max-width:400px) {
-    .gb-footer .gb-install-links { flex-wrap: wrap; }
-    .gb-footer .gb-install-links button { flex: 0 1 auto; }
-}
-
 .gb-install-dialog {
     box-sizing: border-box;
     width: min(440px, calc(100% - 28px));
@@ -1454,6 +1498,15 @@ body.gb-store :is(.llg-v313-btn,.wpbbshop-filter-chip.is-active) { background: v
     .gb-search { order: 3; grid-column: 1 / -1; grid-row: 3; }
     .gb-header-tools { grid-column: 3; grid-row: 1; }
 }
+/* On small laptops the full navigation still needs room beside search. */
+@media (min-width: 1101px) and (max-width: 1279px) {
+    .gb-header { --gb-header-logo-size: 106px; --gb-header-row-height: 118px; }
+    .gb-header-row {
+        grid-template-columns: var(--gb-header-logo-size) max-content minmax(0, 1fr) max-content;
+        gap: 8px;
+    }
+    .gb-nav, .gb-nav .wpbbshop-menu { gap: 8px; font-size: .875rem; }
+}
 @media (max-width: 780px) {
     .gb-store { --gb-grid-width: calc(100% - 32px); }
     .gb-store .gb-logo-image { width: 124px; height: 124px; }
@@ -1530,6 +1583,23 @@ body.gb-store .woocommerce-checkout #place_order { border-color: var(--gb-grey) 
 body.gb-store.woocommerce-checkout #payment #place_order {
     margin-block-start: 16px !important;
 }
+body.gb-store :is(.llg-cart-summary-card .checkout-button, #payment #place_order) {
+    height: auto !important;
+    padding-block: 12px !important;
+    line-height: 1.3 !important;
+    white-space: normal !important;
+    text-align: center;
+}
+body.gb-store .llg-cart-copy { overflow-wrap: anywhere; }
+/* Keep focused form controls clear of the sticky header and fixed shortcuts. */
+body.gb-store .llg-commerce-shell :is(button, input, select, textarea, a) {
+    scroll-margin-block: calc(var(--gb-sticky-header-height, 185px) + 12px) 100px;
+}
+/* Give the product, price and quantity columns the whole row on tablets. */
+@media (max-width: 1199px) {
+    body.gb-store .llg-cart-layout { grid-template-columns: minmax(0, 1fr) !important; }
+    body.gb-store .llg-cart-summary-card { position: static !important; }
+}
 body.gb-store .llg-cart-actions .llg-btn-secondary { border-color: var(--gb-line) !important; background: #fff !important; color: var(--gb-grey) !important; }
 body.gb-store .llg-cart-actions .llg-btn-secondary:hover { border-color: var(--gb-grey) !important; background: #f2f2f1 !important; color: var(--gb-grey) !important; }
 body.gb-store .llg-checkout-step,
@@ -1542,6 +1612,17 @@ body.gb-store .llg-search-result-price { color: var(--gb-grey) !important; }
 
 body.gb-store .llg-archive-page .llg-card-image-wrap {
     padding: 0 !important;
+}
+body.gb-store .wpbbshop-archive-toolbar :is(.wpbbshop-ordering, .woocommerce-ordering, select.orderby) {
+    min-width: 0;
+    max-width: 100%;
+}
+@media (max-width: 399px) {
+    body.gb-store .wpbbshop-archive-toolbar { padding-inline: 10px; }
+    body.gb-store .wpbbshop-archive-toolbar select.orderby {
+        padding-inline: 6px;
+        font-size: .8125rem;
+    }
 }
 .gb-shop-sale {
     margin-block: 20px;
@@ -1726,6 +1807,8 @@ body.gb-store .llg-archive-page .llg-card-kicker > span,
 body.gb-store .wpbbshop-search-result strong,
 body.gb-store .llg-search-result-stock,
 body.gb-store .llg-search-result-price { color: var(--gb-grey) !important; }
+body.gb-store .llg-card-kicker { flex-wrap: wrap; }
+body.gb-store .llg-single-trust-grid > div { overflow-wrap: anywhere; }
 body.gb-store .wpbbshop-search-result:hover,
 body.gb-store .wpbbshop-search-result:focus-visible { background: #f3f3f2 !important; border-color: #e0e0de !important; }
 body.gb-store .wpbbshop-search-result img[src*="garsu-bukete-wordmark.png"] {
@@ -2117,6 +2200,13 @@ body.gb-store.single-product.wpbbshop-theme .wpbbshop-single-products-grid .llg-
         grid-template-columns: 1fr;
     }
     .gb-header.gb-menu-open .gb-search { grid-row: 2; }
+}
+/* Leave space for the install action on small phones. */
+@media (max-width: 369px) {
+    .gb-header { --gb-header-logo-size: clamp(56px, 100vw - 264px, 86px); }
+    .gb-header.gb-header-compact { --gb-header-logo-size: clamp(56px, 100vw - 264px, 64px); }
+    .gb-header .gb-header-tools { gap: 3px; }
+    .gb-header .gb-header-install:not([hidden]) { flex-basis: 28px; }
 }
 
 body.gb-store.woocommerce-account {

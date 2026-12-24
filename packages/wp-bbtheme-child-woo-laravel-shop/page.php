@@ -9,11 +9,11 @@ get_header(); ?>
 <?php while (have_posts()) : the_post();
     $slug = get_post_field('post_name', get_the_ID());
     $is_info = (function_exists('wpbbshop_information_page_definitions') && array_key_exists($slug, wpbbshop_information_page_definitions())) || in_array($slug, ['about-us', 'o-kompanii', 'piegade-un-apmaksa', 'delivery-payment'], true);
-    $is_privacy_policy = get_privacy_policy_url() === get_permalink();
-    $brand_heading = $is_privacy_policy || in_array($slug, [
+    $is_policy = get_privacy_policy_url() === get_permalink()
+        || in_array($slug, ['pirksanas-noteikumi', 'terms-and-conditions', 'usloviya-pokupki'], true);
+    $brand_heading = $is_policy || in_array($slug, [
         'par-mums', 'about-us', 'o-kompanii',
         'piegade-un-apmaksa', 'delivery-payment', 'dostavka-oplata',
-        'pirksanas-noteikumi', 'terms-and-conditions', 'usloviya-pokupki',
     ], true);
 ?>
   <header class="wpbbshop-page-heading<?php echo $is_info ? ' wpbbshop-info-heading' : ''; ?><?php echo $brand_heading ? ' gb-brand-info-heading' : ''; ?>">
@@ -24,7 +24,7 @@ get_header(); ?>
     ?>
   </header>
   <article <?php post_class('wpbbshop-page-card'); ?>>
-    <div class="entry-content"><?php the_content(); ?></div>
+    <div class="entry-content<?php echo $is_policy ? ' gb-policy' : ''; ?>"><?php the_content(); ?></div>
   </article>
 <?php endwhile; ?>
 </main>
