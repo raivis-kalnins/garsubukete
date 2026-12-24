@@ -315,7 +315,6 @@ function wpbbshop_green_product_image_html($product) {
 function wpbbshop_green_product_card($product) {
     if (!$product || !is_a($product, 'WC_Product')) { return ''; }
     $id=$product->get_id(); $link=get_permalink($id); $stock=$product->is_in_stock(); $sku=$product->get_sku(); $rating=(float)$product->get_average_rating();
-    $is_en=function_exists('wpbbshop_v305_is_english') && wpbbshop_v305_is_english();
     $name=wpbbshop_green_demo_name_309($product);
     ob_start(); ?>
     <article class="llg-product-card product">
@@ -325,14 +324,14 @@ function wpbbshop_green_product_card($product) {
             <a class="llg-card-image" href="<?php echo esc_url($link); ?>"><?php echo wpbbshop_green_product_image_html($product); ?></a>
         </div>
         <div class="llg-card-body">
-            <div class="llg-card-kicker"><span class="<?php echo $stock?'is-instock':'is-outstock'; ?>"><?php echo $stock?($is_en?'In stock':'Ir noliktavā'):($is_en?'Out of stock':'Nav noliktavā'); ?></span><?php if($sku): ?><small>SKU: <?php echo esc_html($sku); ?></small><?php endif; ?></div>
+            <div class="llg-card-kicker"><span class="<?php echo $stock?'is-instock':'is-outstock'; ?>"><?php echo esc_html($stock ? garsu_bukete_text('Ir noliktavā', 'In stock', 'В наличии') : garsu_bukete_text('Nav noliktavā', 'Out of stock', 'Нет в наличии')); ?></span><?php if($sku): ?><small>SKU: <?php echo esc_html($sku); ?></small><?php endif; ?></div>
             <h3><a href="<?php echo esc_url($link); ?>"><?php echo esc_html($name); ?></a></h3>
-            <a class="llg-card-rating<?php echo $rating > 0 ? '' : ' llg-card-rating-empty'; ?>" href="<?php echo esc_url($link . '#reviews'); ?>" aria-label="<?php echo esc_attr($is_en ? 'Read or leave a review' : 'Skatīt vai pievienot atsauksmi'); ?>">
+            <a class="llg-card-rating<?php echo $rating > 0 ? '' : ' llg-card-rating-empty'; ?>" href="<?php echo esc_url($link . '#reviews'); ?>" aria-label="<?php echo esc_attr(garsu_bukete_text('Skatīt vai pievienot atsauksmi', 'Read or leave a review', 'Читать или оставить отзыв')); ?>">
                 <span class="llg-card-stars"<?php if ($rating > 0) : ?> style="--gb-rating-fill: <?php echo esc_attr((string) min(100, $rating * 20)); ?>%"<?php endif; ?> aria-hidden="true"><?php echo $rating > 0 ? '★★★★★' : '☆☆☆☆☆'; ?></span>
                 <?php if ($rating > 0) : ?><small><?php echo esc_html(number_format_i18n($rating, 1)); ?></small><?php endif; ?>
             </a>
             <div class="llg-card-bottom"><div class="llg-card-price"><?php echo wp_kses_post($product->get_price_html()); ?></div>
-            <?php if($product->is_purchasable()&&$stock): ?><a href="<?php echo esc_url($product->add_to_cart_url()); ?>" data-quantity="1" data-product_id="<?php echo esc_attr($id); ?>" class="button add_to_cart_button ajax_add_to_cart llg-card-cart <?php echo esc_attr($product->get_type()); ?>"><?php echo $is_en?'Add to cart':'Pievienot grozam'; ?></a><?php else: ?><a class="button llg-card-cart llg-card-details" href="<?php echo esc_url($link); ?>"><?php echo $is_en?'View product':'Skatīt preci'; ?></a><?php endif; ?></div>
+            <?php if($product->is_purchasable()&&$stock): ?><a href="<?php echo esc_url($product->add_to_cart_url()); ?>" data-quantity="1" data-product_id="<?php echo esc_attr($id); ?>" class="button add_to_cart_button ajax_add_to_cart llg-card-cart <?php echo esc_attr($product->get_type()); ?>"><?php echo esc_html(garsu_bukete_text('Pievienot grozam', 'Add to cart', 'В корзину')); ?></a><?php else: ?><a class="button llg-card-cart llg-card-details" href="<?php echo esc_url($link); ?>"><?php echo esc_html(garsu_bukete_text('Skatīt preci', 'View product', 'Посмотреть товар')); ?></a><?php endif; ?></div>
             <?php if (function_exists('garsu_bukete_quote_product_action')) { garsu_bukete_quote_product_action($product); } ?>
         </div>
     </article>

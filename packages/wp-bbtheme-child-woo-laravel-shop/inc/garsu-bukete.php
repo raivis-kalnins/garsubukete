@@ -137,6 +137,82 @@ function garsu_bukete_post_url(int $post_id, ?string $language = null): string {
     return (string) get_permalink($post_id);
 }
 
+function garsu_bukete_product_ui_language(): string {
+    foreach (['gb_ui_lang', 'lang'] as $key) {
+        if (!isset($_GET[$key]) || !is_scalar($_GET[$key])) {
+            continue;
+        }
+
+        $language = sanitize_key(wp_unslash((string) $_GET[$key]));
+        if (in_array($language, ['en', 'ru'], true)) {
+            return $language;
+        }
+    }
+
+    return '';
+}
+
+add_filter('post_type_link', static function (string $url, WP_Post $post): string {
+    if (is_admin() || is_feed() || $post->post_type !== 'product' || !function_exists('pll_current_language') || !function_exists('pll_get_post')) {
+        return $url;
+    }
+
+    $language = pll_current_language('slug');
+    if (!in_array($language, ['en', 'ru'], true)) {
+        return $url;
+    }
+
+    $translated_id = absint(pll_get_post($post->ID, $language));
+    if ($translated_id && get_post_status($translated_id) === 'publish') {
+        return $translated_id !== $post->ID ? (string) get_permalink($translated_id) : $url;
+    }
+
+    if (function_exists('pll_get_post_language') && pll_get_post_language($post->ID, 'slug') === $language) {
+        return $url;
+    }
+
+    return add_query_arg('gb_ui_lang', $language, $url);
+}, 100, 2);
+
+// Untranslated products retain one inventory record while their storefront UI follows the shop language.
+function garsu_bukete_apply_product_ui_language(): void {
+    if (!function_exists('PLL') || !function_exists('pll_get_post')) {
+        return;
+    }
+
+    $language = garsu_bukete_product_ui_language();
+    $product_id = absint(get_queried_object_id());
+    if (!$language || !$product_id || get_post_type($product_id) !== 'product') {
+        return;
+    }
+
+    $translated_id = absint(pll_get_post($product_id, $language));
+    if (($translated_id && get_post_status($translated_id) === 'publish')
+        || (function_exists('pll_get_post_language') && pll_get_post_language($product_id, 'slug') === $language)) {
+        return;
+    }
+
+    $polylang = PLL();
+    if (!is_object($polylang) || !isset($polylang->model) || !is_callable([$polylang->model, 'get_language'])) {
+        return;
+    }
+
+    $language_object = $polylang->model->get_language($language);
+    if (!$language_object) {
+        return;
+    }
+
+    $locale = $language_object->get_prop('locale');
+    if (is_string($locale) && $locale !== '' && function_exists('switch_to_locale') && switch_to_locale($locale)) {
+        add_action('shutdown', 'restore_previous_locale', PHP_INT_MAX);
+    }
+    $polylang->curlang = $language_object;
+}
+add_filter('template_include', static function (string $template): string {
+    garsu_bukete_apply_product_ui_language();
+    return $template;
+}, PHP_INT_MAX);
+
 /**
  * Keep the storefront's primary navigation consistently ordered across Polylang
  * languages: home icon, About us, then the existing WP-admin menu items.

@@ -535,11 +535,11 @@ function wpbbshop_native_action_button($list, $product_id, $label, $icon) {
 }
 
 function wpbbshop_yith_wishlist_button($product_id) {
-    return wpbbshop_native_action_button('wishlist', $product_id, wpbbshop_v312_t(__('Pievienot vēlmēm', 'wpbbshop'), __('Add to wishlist', 'wpbbshop')), '♡');
+    return wpbbshop_native_action_button('wishlist', $product_id, garsu_bukete_text('Pievienot vēlmēm', 'Add to wishlist', 'Добавить в избранное'), '♡');
 }
 
 function wpbbshop_yith_compare_button($product_id) {
-    return wpbbshop_native_action_button('compare', $product_id, wpbbshop_v312_t(__('Salīdzināt', 'wpbbshop'), __('Compare', 'wpbbshop')), '⇄');
+    return wpbbshop_native_action_button('compare', $product_id, garsu_bukete_text('Salīdzināt', 'Compare', 'Сравнить'), '⇄');
 }
 
 function wpbbshop_product_quick_actions($product_id, $include_compare = true) {
@@ -570,11 +570,11 @@ function wpbbshop_sale_badge($product) {
     if ($regular > 0 && $sale > 0 && $sale < $regular) {
         $percent = round((($regular - $sale) / $regular) * 100);
         if ($is_garsu_store) {
-            return '<span class="wpbbshop-sale-badge-group"><span class="wpbbshop-sale-badge wpbbshop-sale-badge--red">Akcija</span><span class="wpbbshop-sale-badge wpbbshop-sale-badge--discount">-' . esc_html($percent) . '%</span></span>';
+            return '<span class="wpbbshop-sale-badge-group"><span class="wpbbshop-sale-badge wpbbshop-sale-badge--red">' . esc_html(garsu_bukete_text('Akcija', 'Sale', 'Акция')) . '</span><span class="wpbbshop-sale-badge wpbbshop-sale-badge--discount">-' . esc_html($percent) . '%</span></span>';
         }
         return '<span class="wpbbshop-sale-badge">-' . esc_html($percent) . '%</span>';
     }
-    return '<span class="wpbbshop-sale-badge">' . esc_html(wpbbshop_v312_t('Izpārdošana', 'Sale')) . '</span>';
+    return '<span class="wpbbshop-sale-badge">' . esc_html(garsu_bukete_text('Izpārdošana', 'Sale', 'Распродажа')) . '</span>';
 }
 
 function wpbbshop_product_card($product) {
@@ -590,7 +590,7 @@ function wpbbshop_product_card($product) {
       <div class="wpbbshop-product-meta"><?php echo wp_kses_post($cats); ?></div>
       <h3 class="wpbbshop-product-title"><a href="<?php echo esc_url($link); ?>"><?php echo esc_html($product->get_name()); ?></a></h3>
       <div class="wpbbshop-product-price"><?php echo wp_kses_post($product->get_price_html()); ?></div>
-      <a href="<?php echo esc_url($product->add_to_cart_url()); ?>" data-quantity="1" data-product_id="<?php echo esc_attr($id); ?>" class="button add_to_cart_button ajax_add_to_cart wpbbshop-add-cart <?php echo esc_attr($product->get_type()); ?>"><?php echo esc_html(wpbbshop_v312_t('Pievienot grozam', 'Add to cart')); ?></a>
+      <a href="<?php echo esc_url($product->add_to_cart_url()); ?>" data-quantity="1" data-product_id="<?php echo esc_attr($id); ?>" class="button add_to_cart_button ajax_add_to_cart wpbbshop-add-cart <?php echo esc_attr($product->get_type()); ?>"><?php echo esc_html(garsu_bukete_text('Pievienot grozam', 'Add to cart', 'В корзину')); ?></a>
     </article>
     <?php return ob_get_clean();
 }
@@ -653,9 +653,9 @@ add_action('woocommerce_before_shop_loop_item_title', function() {
     }
 }, 6);
 
-// WooCommerce loop polish: replace default loop add-to-cart text with full width Latvian button.
-add_filter('woocommerce_product_add_to_cart_text', function(){ return wpbbshop_v312_t(__('Pievienot grozam', 'wpbbshop'), __('Add to cart', 'wpbbshop')); });
-add_filter('woocommerce_product_single_add_to_cart_text', function(){ return wpbbshop_v312_t(__('Pievienot grozam', 'wpbbshop'), __('Add to cart', 'wpbbshop')); });
+// WooCommerce loop polish: replace default loop add-to-cart text with a localized button.
+add_filter('woocommerce_product_add_to_cart_text', function(){ return garsu_bukete_text('Pievienot grozam', 'Add to cart', 'В корзину'); });
+add_filter('woocommerce_product_single_add_to_cart_text', function(){ return garsu_bukete_text('Pievienot grozam', 'Add to cart', 'В корзину'); });
 
 
 // Single product additions: clean YITH actions after add-to-cart and remove duplicate auto positions.
@@ -1259,7 +1259,9 @@ function wpbbshop_render_single_product_section($product_id, $mode = 'related') 
     $limit = max(1, absint(wpbbshop_get_theme_option($limit_key, '4')));
     $columns = max(2, min(6, absint(wpbbshop_get_theme_option('single_related_columns', '4'))));
     $meta_key = $is_recommended ? '_wpbbshop_recommended_product_ids' : '_wpbbshop_related_product_ids';
-    $title = $is_recommended ? wpbbshop_v312_t(__('Ieteicamās preces', 'wpbbshop'), __('Recommended products', 'wpbbshop')) : wpbbshop_v312_t(__('Saistītie produkti', 'wpbbshop'), __('Related products', 'wpbbshop'));
+    $title = $is_recommended
+        ? garsu_bukete_text('Ieteicamās preces', 'Recommended products', 'Рекомендуемые товары')
+        : garsu_bukete_text('Saistītie produkti', 'Related products', 'Похожие товары');
     $ids = wpbbshop_parse_product_ids_csv(get_post_meta($product_id, $meta_key, true));
     if (!$ids && $is_recommended) {
         $p = wc_get_product($product_id);
