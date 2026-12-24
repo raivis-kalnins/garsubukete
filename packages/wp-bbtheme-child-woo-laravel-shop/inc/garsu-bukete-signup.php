@@ -189,6 +189,7 @@ add_filter('gettext_wp-newslatter-campaigns', static function (string $translati
     }
 
     return match ($original) {
+        'Send me WordPress newsletter updates by email.' => garsu_bukete_text('Saņemt Garšu buķete jaunumus e-pastā.', 'Receive Garšu buķete news by email.', 'Хочу получать новости Garšu buķete по электронной почте.'),
         'Verify you are human' => garsu_bukete_text('Drošības pārbaude', 'Security check', 'Проверка безопасности'),
         'Complete the hCaptcha check to subscribe.' => garsu_bukete_text('Pabeidziet hCaptcha pārbaudi, lai abonētu jaunumus.', $original, 'Пройдите проверку hCaptcha, чтобы подписаться.'),
         'Close verification' => garsu_bukete_text('Aizvērt pārbaudi', $original, 'Закрыть проверку'),

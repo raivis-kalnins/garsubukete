@@ -164,8 +164,8 @@ function wpbbshop_default_options() {
         'logo_width' => '340',
         'logo_height' => '132',
         'hero_image_id' => '',
-        'phone' => '+371 29130053 / +371 27310555',
-        'email' => 'garsubukete@gmail.com',
+        'phone' => "+371 27413381\n+371 28805834",
+        'email' => 'pasutijumi@garsubukete.lv',
         'address' => 'Jēkabpils 20, Jūrmala',
         'work_hours' => '',
         'topbar_left' => '',
@@ -174,8 +174,8 @@ function wpbbshop_default_options() {
         'hero_subtitle' => 'Garšvielas, maisījumi, tēja un gardumi ikdienas maltītēm un īpašiem brīžiem.',
         'hero_button' => 'Apskatīt sortimentu',
         'footer_description' => 'Garšvielu maisījumu ražošana un tirdzniecība, austrumu saldumi un Basmati 1121 gargraudu rīsi.',
-        'social_facebook' => 'https://www.facebook.com/garsubukete?locale=lv_LV',
-        'social_instagram' => 'https://www.instagram.com/garsubukete/',
+        'social_facebook' => 'https://www.facebook.com/share/1JGnFf5LR3/?mibextid=wwXIfr',
+        'social_instagram' => 'https://www.instagram.com/garsu_bukete?bqrl=MXNmbGwyaXhyaTlzMA%3D%3D&utm_source=qr',
         'social_tiktok' => '',
         'social_youtube' => '',
         'brands' => '',
@@ -211,8 +211,8 @@ function wpbbshop_default_options() {
         'gb_vat_number' => 'LV40203002684',
         'gb_bank_details' => "Banka: AS Swedbank\nSWIFT/BIC: HABALV22\nIBAN: LV63HABA0551042102800\nIBAN 2: LV91HABA0551042911567",
         'gb_wholesale_address' => 'Jēkabpils 20, Jūrmala, LV-2011',
-        'gb_wholesale_phones' => "+371 29130053\n+371 27310555",
-        'gb_wholesale_email' => 'gb-jurmala@inbox.lv',
+        'gb_wholesale_phones' => '+371 29130053',
+        'gb_wholesale_email' => 'pasutijumi@garsubukete.lv',
         'gb_store_1_name' => 'T/C Līgo',
         'gb_store_1_address' => 'Raiņa iela 112B, Jūrmala',
         'gb_store_2_name' => 'Imantas tirgus',
@@ -347,10 +347,11 @@ function wpbbshop_mini_cart_html() {
     if (!class_exists('WooCommerce')) {
         return '';
     }
+    $title = garsu_bukete_text('Grozs', 'Cart', 'Корзина');
     ob_start(); ?>
     <div class="wpbbshop-cart-drawer-overlay" hidden></div>
-    <aside class="wpbbshop-mini-cart-panel wpbbshop-cart-drawer" id="wpbbshop-mini-cart-panel" hidden aria-label="Grozs">
-        <div class="wpbbshop-mini-cart-head"><strong>Grozs</strong><button type="button" class="wpbbshop-mini-cart-close" aria-label="Aizvērt">×</button></div>
+    <aside class="wpbbshop-mini-cart-panel wpbbshop-cart-drawer" id="wpbbshop-mini-cart-panel" hidden aria-label="<?php echo esc_attr($title); ?>">
+        <div class="wpbbshop-mini-cart-head"><strong><?php echo esc_html($title); ?></strong><button type="button" class="wpbbshop-mini-cart-close" aria-label="<?php echo esc_attr(garsu_bukete_text('Aizvērt', 'Close', 'Закрыть')); ?>">×</button></div>
         <div class="wpbbshop-mini-cart-content widget_shopping_cart_content">
             <?php woocommerce_mini_cart(); ?>
         </div>
@@ -439,12 +440,12 @@ function wpbbshop_footer_socials_html() {
 }
 
 function wpbbshop_footer_html() {
-    $phones = preg_split('/\r\n|\r|\n/', wpbbshop_get_theme_option('gb_wholesale_phones', ''));
+    $phones = garsu_bukete_phones();
     ob_start(); ?>
     <footer class="wpbbshop-footer">
       <div class="wpbbshop-container wpbbshop-footer-grid">
         <div class="wpbbshop-footer-brand"><?php echo wpbbshop_logo_html(); ?><p><?php echo esc_html(wpbbshop_get_theme_option('gb_footer_text_lv', 'Garšvielas, maisījumi, tēja un gardumi.')); ?></p><div class="wpbbshop-socials" aria-label="Sociālie tīkli"><?php echo wpbbshop_footer_socials_html(); ?></div></div>
-        <div><h4><?php echo esc_html(function_exists('garsu_bukete_text') ? garsu_bukete_text('Kontakti', 'Contact', 'Контакты') : 'Kontakti'); ?></h4><p><?php if (wpbbshop_get_theme_option('gb_wholesale_address')) : ?><?php echo esc_html(wpbbshop_get_theme_option('gb_wholesale_address')); ?><br><?php endif; ?><?php if (wpbbshop_get_theme_option('gb_manufacturer_address')) : ?><?php echo esc_html(function_exists('garsu_bukete_text') ? garsu_bukete_text('Ražotāja adrese', 'Manufacturer location', 'Адрес производителя') : 'Ražotāja adrese'); ?>: <?php echo esc_html(wpbbshop_get_theme_option('gb_manufacturer_address')); ?><br><?php endif; ?><?php foreach (array_filter(array_map('trim', $phones)) as $phone) : ?><a href="tel:<?php echo esc_attr(preg_replace('/[^0-9+]/', '', $phone)); ?>"><?php echo esc_html($phone); ?></a><br><?php endforeach; ?><?php if (wpbbshop_get_theme_option('gb_wholesale_email')) : ?><a href="mailto:<?php echo esc_attr(sanitize_email(wpbbshop_get_theme_option('gb_wholesale_email'))); ?>"><?php echo esc_html(wpbbshop_get_theme_option('gb_wholesale_email')); ?></a><br><?php endif; ?></p></div>
+        <div><h4><?php echo esc_html(function_exists('garsu_bukete_text') ? garsu_bukete_text('Kontakti', 'Contact', 'Контакты') : 'Kontakti'); ?></h4><p><?php if (wpbbshop_get_theme_option('gb_wholesale_address')) : ?><?php echo esc_html(wpbbshop_get_theme_option('gb_wholesale_address')); ?><br><?php endif; ?><?php if (wpbbshop_get_theme_option('gb_manufacturer_address')) : ?><?php echo esc_html(function_exists('garsu_bukete_text') ? garsu_bukete_text('Ražotāja adrese', 'Manufacturer location', 'Адрес производителя') : 'Ražotāja adrese'); ?>: <?php echo esc_html(wpbbshop_get_theme_option('gb_manufacturer_address')); ?><br><?php endif; ?><?php foreach ($phones as $phone) : ?><?php echo garsu_bukete_phone_link($phone); ?><br><?php endforeach; ?><?php if (wpbbshop_get_theme_option('gb_wholesale_email')) : ?><a href="mailto:<?php echo esc_attr(sanitize_email(wpbbshop_get_theme_option('gb_wholesale_email'))); ?>"><?php echo esc_html(wpbbshop_get_theme_option('gb_wholesale_email')); ?></a><br><?php endif; ?></p></div>
         <div><h4>Informācija</h4><?php echo wpbbshop_nav_menu('footer', ['Par mums'=>home_url('/par-mums/'), 'Piegāde'=>home_url('/piegade/'), 'Apmaksa'=>home_url('/apmaksa/'), 'Atgriešana un maiņa'=>home_url('/atgriesana/')]); ?></div>
         <div><h4>Klientu serviss</h4><?php echo wpbbshop_nav_menu('service', ['Kontakti'=>home_url('/kontakti/'), 'Biežāk uzdotie jautājumi'=>home_url('/biezak-uzdotie-jautajumi/'), 'Garantija'=>home_url('/garantija/'), 'Sūdzību iesniegšana'=>home_url('/sudzibu-iesniegsana/')]); ?></div>
         <div><h4>Maksājumu metodes</h4><div class="wpbbshop-payments"><?php foreach (array_filter(array_map('trim', explode(',', wpbbshop_get_theme_option('footer_payment_methods')))) as $item) { echo '<span>' . esc_html($item) . '</span>'; } ?></div><h4>Piegādes partneri</h4><div class="wpbbshop-payments"><?php foreach (array_filter(array_map('trim', explode(',', wpbbshop_get_theme_option('footer_delivery_partners')))) as $item) { echo '<span>' . esc_html($item) . '</span>'; } ?></div><?php if (function_exists('wpbbshop_compare_badges_html') && wpbbshop_compare_badges_html()) : ?><h4>Cenu salīdzināšana</h4><div class="wpbbshop-compare-badges"><?php echo wpbbshop_compare_badges_html(); ?></div><?php endif; ?></div>
@@ -854,7 +855,9 @@ function wpbbshop_wc_archive_sidebar() {
         </div>
         <div class="wpbbshop-filter-block wpbbshop-trust-mini">
             <h3>Garšu buķete</h3>
-            <p><a href="tel:+37129130053">Vairumtirdzniecība: +371 29130053</a></p>
+            <?php foreach (garsu_bukete_phones('gb_wholesale_phones') as $phone) : ?>
+                <p><?php echo esc_html(garsu_bukete_text('Vairumtirdzniecība', 'Wholesale', 'Оптовая торговля')); ?>: <?php echo garsu_bukete_phone_link($phone); ?></p>
+            <?php endforeach; ?>
         </div>
     </aside>
     <?php return ob_get_clean();
@@ -999,13 +1002,13 @@ function wpbbshop_theme_settings_page() {
                 <?php wpbbshop_theme_settings_field('logo_id', 'Header/Footer logo', 'media', 'Choose one logo from the Media Library. This logo is used in both header and footer.'); ?>
                 <?php wpbbshop_theme_settings_field('logo_width', 'Logo width px', 'number', 'Recommended: 240-320. Used in both header and footer.'); ?>
                 <?php wpbbshop_theme_settings_field('logo_height', 'Logo crop height px', 'number', 'Recommended: 118. The logo can be visually larger but cropped vertically to keep the header clean.'); ?>
-                <?php wpbbshop_theme_settings_field('phone', 'Phone'); ?>
+                <?php wpbbshop_theme_settings_field('phone', 'General contact phone numbers', 'textarea', 'One number per line. Shown in the footer and on the contact page in all languages.'); ?>
                 <?php wpbbshop_theme_settings_field('email', 'Email'); ?>
                 <?php wpbbshop_theme_settings_field('address', 'Address'); ?>
                 <?php wpbbshop_theme_settings_field('work_hours', 'Working hours'); ?>
                 <?php wpbbshop_theme_settings_field('footer_description', 'Footer description', 'textarea'); ?>
-                <?php wpbbshop_theme_settings_field('social_facebook', 'Facebook URL', 'text', 'Used by the clickable footer social icon.'); ?>
-                <?php wpbbshop_theme_settings_field('social_instagram', 'Instagram URL', 'text', 'Used by the clickable footer social icon.'); ?>
+                <?php wpbbshop_theme_settings_field('social_facebook', 'Facebook URL', 'text', 'Used in the footer and on the About page.'); ?>
+                <?php wpbbshop_theme_settings_field('social_instagram', 'Instagram URL', 'text', 'Used in the footer and on the About page.'); ?>
                 <?php wpbbshop_theme_settings_field('social_tiktok', 'TikTok URL', 'text', 'Used by the clickable footer social icon.'); ?>
                 <?php wpbbshop_theme_settings_field('social_youtube', 'YouTube URL', 'text', 'Optional. Leave blank to hide the YouTube icon.'); ?>
             </table>
@@ -1920,3 +1923,4 @@ require_once get_stylesheet_directory() . '/inc/wpbbshop-v333-monthly-picks.php'
 require_once get_stylesheet_directory() . '/inc/wpbbshop-garden-megastore.php';
 
 require_once get_stylesheet_directory() . '/inc/garsu-bukete.php';
+require_once get_stylesheet_directory() . '/inc/garsu-bukete-policies.php';

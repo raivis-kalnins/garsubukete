@@ -14,10 +14,11 @@ function garsu_bukete_about_facebook_block(array $block): bool {
  * Supplement short lists with existing storefront artwork, not invented post URLs.
  * Editorial supplements are explicitly labeled and link to the shop profile.
  */
-function garsu_bukete_about_facebook_fill(array $items, string $profile = 'https://www.facebook.com/garsubukete/'): array {
+function garsu_bukete_about_facebook_fill(array $items, ?string $profile = null): array {
     if (count($items) >= 5) {
         return $items;
     }
+    $profile ??= wpbbshop_get_theme_option('social_facebook');
     $used = [];
     foreach ($items as $item) {
         if (!is_array($item)) {
@@ -57,6 +58,7 @@ function garsu_bukete_about_facebook_fill(array $items, string $profile = 'https
 add_filter('render_block_data', static function (array $block): array {
     if (garsu_bukete_about_facebook_block($block)) {
         $block['attrs'] = array_replace($block['attrs'], [
+            'buttonUrl' => wpbbshop_get_theme_option('social_facebook'),
             'slidesDesktop' => 3, 'slidesTablet' => 2, 'slidesMobile' => 1,
             'spaceBetween' => 18, 'centered' => false, 'loop' => false,
             'autoplay' => false, 'mobileStack' => false, 'navigation' => true,
@@ -93,10 +95,11 @@ add_filter('render_block_wpbb/soc-feed', static function (string $html, array $b
     $read = $instagram
         ? garsu_bukete_text('Atvērt Instagram', 'Open Instagram', 'Открыть Instagram')
         : garsu_bukete_text('Lasīt Facebook', 'Read on Facebook', 'Читать в Facebook');
+    $profile_link = 'href="' . esc_url(wpbbshop_get_theme_option('social_facebook')) . '"';
     $rendered = [];
     $updated = preg_replace_callback(
         '~<article class="wpbb-soc-feed__card">(?:<a\b([^>]*)>)?(<img\b[^>]*>)(?:<span class="wpbb-soc-feed__caption">(.*?)</span>)?(?(1)</a>)</article>~s',
-        static function (array $m) use ($read, &$rendered): string {
+        static function (array $m) use ($read, $profile_link, &$rendered): string {
             $image = new WP_HTML_Tag_Processor($m[2]);
             $image->next_tag('IMG');
             $rendered[] = ['mediaUrl' => (string) $image->get_attribute('src')];
@@ -104,7 +107,7 @@ add_filter('render_block_wpbb/soc-feed', static function (string $html, array $b
             $link = trim($m[1] ?? '');
             $body = $title !== '' ? '<h3 class="wpbb-swiper-slide__title">' . $title . '</h3>' : '';
             if ($link !== '') {
-                $label = preg_match('~href="https://(?:www\.)?facebook\.com/garsubukete/?(?:\?[^"]*)?"~i', $link)
+                $label = str_contains($link, $profile_link)
                     ? garsu_bukete_text('Atvērt Facebook', 'Open Facebook', 'Открыть Facebook') : $read;
                 $body .= '<div class="wpbb-swiper-slide__actions"><a class="btn btn-primary" ' . $link . '>' . esc_html($label) . '</a></div>';
             }
@@ -182,12 +185,10 @@ add_filter('render_block_wpbb/soc-feed', static function (string $html, array $b
         return $html;
     }
 
-    $connections = (array) get_option('wpbb_soc_feed_connections', []);
-    $username = ltrim(trim((string) ($connections['instagram']['username'] ?? '')), '@');
-    if (!preg_match('/\A[a-z0-9._]{1,30}\z/i', $username)) {
-        $username = 'garsubukete';
+    $profile = wpbbshop_get_theme_option('social_instagram');
+    if (!$profile) {
+        return $html;
     }
-    $profile = 'https://www.instagram.com/' . rawurlencode($username) . '/';
     $title = garsu_bukete_text('Jaunumi Instagram', 'News on Instagram', 'Новости в Instagram');
     $button = garsu_bukete_text('Atvērt Instagram', 'Open Instagram', 'Открыть Instagram');
 
@@ -197,7 +198,6 @@ add_filter('render_block_wpbb/soc-feed', static function (string $html, array $b
             'platform' => 'instagram',
             'sourceMode' => 'instagram_api',
             'customClasses' => 'gb-about-instagram-feed',
-            'username' => $username,
             'title' => $title,
             'buttonText' => $button,
             'buttonUrl' => $profile,

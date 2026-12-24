@@ -55,6 +55,8 @@ function wpbbshop_v314_virtual_page_data($path) {
     $map = array(
         'kontakti' => array('Kontakti', 'contact', 'lv'),
         'contact' => array('Contact', 'contact', 'en'),
+        'en/contact' => array('Contact', 'contact', 'en'),
+        'ru/kontakty' => array('Контакты', 'contact', 'ru'),
         'pirksanas-noteikumi' => array('Pirkšanas noteikumi', 'terms', 'lv'),
         'terms-and-conditions' => array('Terms & conditions', 'terms', 'en'),
     );

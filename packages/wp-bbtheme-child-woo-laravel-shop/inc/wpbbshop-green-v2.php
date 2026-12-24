@@ -86,7 +86,7 @@ function wpbbshop_green_header_html() {
     $compare_count = function_exists('wpbbshop_get_list_items') ? count(wpbbshop_get_list_items('compare')) : 0;
     $facebook = wpbbshop_get_theme_option('social_facebook', '');
     $instagram = wpbbshop_get_theme_option('social_instagram', '#');
-    $phone = trim((string) wpbbshop_get_theme_option('phone', ''));
+    $phones = garsu_bukete_phones();
     $email = trim((string) wpbbshop_get_theme_option('email', ''));
     $is_en = function_exists('wpbbshop_v305_is_english') ? wpbbshop_v305_is_english() : false;
     $home = $is_en ? home_url('/') : home_url('/lv/');
@@ -111,7 +111,7 @@ function wpbbshop_green_header_html() {
                     <div class="llg-topbar-left">
                         <span><?php echo wpbbshop_green_icon('location'); ?> Smiltene, LV-4729</span>
                         <span><?php echo wpbbshop_green_icon('truck'); ?> <?php echo $is_en ? 'Delivery across Latvia' : 'Piegāde visā Latvijā'; ?></span>
-                        <?php if ($phone) : ?><span><?php echo wpbbshop_green_icon('phone'); ?> <a href="tel:<?php echo esc_attr(preg_replace('/[^0-9+]/','',$phone)); ?>"><?php echo esc_html($phone); ?></a></span><?php endif; ?>
+                        <?php foreach ($phones as $phone) : ?><span><?php echo wpbbshop_green_icon('phone'); ?> <?php echo garsu_bukete_phone_link($phone); ?></span><?php endforeach; ?>
                         <?php if ($email) : ?><span><?php echo wpbbshop_green_icon('mail'); ?> <a href="mailto:<?php echo esc_attr($email); ?>"><?php echo esc_html($email); ?></a></span><?php endif; ?>
                     </div>
                     <div class="llg-topbar-right">
@@ -407,12 +407,12 @@ function wpbbshop_green_home_shortcode() {
 
 function wpbbshop_green_footer_html() {
     $facebook=wpbbshop_get_theme_option('social_facebook','');
-    $phone=trim((string)wpbbshop_get_theme_option('phone',''));
+    $phones = garsu_bukete_phones();
     $email=trim((string)wpbbshop_get_theme_option('email',''));
     $hours=trim((string)wpbbshop_get_theme_option('work_hours','P.-Pk. 9:00 - 18:00 / S. 9:00 - 14:00'));
     $address='Smiltene, Latvija, LV-4729';
     $is_en=function_exists('wpbbshop_v305_is_english')&&wpbbshop_v305_is_english();
-    $wa_number=preg_replace('/[^0-9]/','',$phone);
+    $wa_number = preg_replace('/[^0-9]/', '', $phones[0] ?? '');
     $footer_fallback=$is_en ? array(
       'About us'=>wpbbshop_page_url('about-us'),'Delivery & payment'=>wpbbshop_page_url('delivery-payment'),
       'Returns & warranty'=>wpbbshop_page_url('returns-warranty'),'Terms & conditions'=>wpbbshop_page_url('terms-conditions')
@@ -433,7 +433,7 @@ function wpbbshop_green_footer_html() {
         <div class="llg-footer-brand llg-footer-brand-fixed"><?php echo wpbbshop_logo_html(); ?><p><?php echo $is_en?'Practical products for home, work and garden. Delivery throughout Latvia with pickup in Smiltene.':'Praktiskas lietas mājai, darbam un dārzam. Piegāde visā Latvijā, saņemšana Smiltenē.'; ?></p><?php if($facebook): ?><a class="llg-footer-social" href="<?php echo esc_url($facebook); ?>" target="_blank" rel="noopener noreferrer"><?php echo wpbbshop_green_icon('facebook'); ?> <?php echo $is_en?'Follow on Facebook':'Sekot Facebook'; ?></a><?php endif; ?></div>
         <div class="llg-footer-col"><h4><?php echo $is_en?'Information':'Informācija'; ?></h4><?php echo wpbbshop_nav_menu('footer',$footer_fallback); ?></div>
         <div class="llg-footer-col"><h4><?php echo $is_en?'Customers':'Klientiem'; ?></h4><?php echo wpbbshop_nav_menu('service',$service_fallback); ?></div>
-        <div class="llg-footer-col"><h4><?php echo $is_en?'Contact':'Kontakti'; ?></h4><p class="llg-contact-list"><span><?php echo wpbbshop_green_icon('location'); ?> <?php echo esc_html($address); ?></span><?php if($phone): ?><span><?php echo wpbbshop_green_icon('phone'); ?> <a href="tel:<?php echo esc_attr(preg_replace('/[^0-9+]/','',$phone)); ?>"><?php echo esc_html($phone); ?></a></span><?php endif; ?><?php if($email): ?><span><?php echo wpbbshop_green_icon('mail'); ?> <a href="mailto:<?php echo esc_attr($email); ?>"><?php echo esc_html($email); ?></a></span><?php endif; ?><?php if($hours): ?><span><?php echo wpbbshop_green_icon('clock'); ?> <?php echo esc_html($hours); ?></span><?php endif; ?></p></div>
+        <div class="llg-footer-col"><h4><?php echo $is_en?'Contact':'Kontakti'; ?></h4><p class="llg-contact-list"><span><?php echo wpbbshop_green_icon('location'); ?> <?php echo esc_html($address); ?></span><?php foreach ($phones as $phone) : ?><span><?php echo wpbbshop_green_icon('phone'); ?> <?php echo garsu_bukete_phone_link($phone); ?></span><?php endforeach; ?><?php if($email): ?><span><?php echo wpbbshop_green_icon('mail'); ?> <a href="mailto:<?php echo esc_attr($email); ?>"><?php echo esc_html($email); ?></a></span><?php endif; ?><?php if($hours): ?><span><?php echo wpbbshop_green_icon('clock'); ?> <?php echo esc_html($hours); ?></span><?php endif; ?></p></div>
         <div class="llg-footer-col llg-footer-delivery"><h4><?php echo $is_en?'Delivery & payment':'Piegāde un apmaksa'; ?></h4><div class="llg-footer-pills"><?php foreach(array_filter(array_map('trim',explode(',',wpbbshop_get_theme_option('footer_delivery_partners','Unisend,Omniva,Latvijas Pasts,Kurjers')))) as $item): ?><span><?php echo esc_html($is_en && $item === 'Kurjers' ? 'Courier' : $item); ?></span><?php endforeach; ?></div><div class="llg-footer-pills llg-payment-pills"><?php foreach(array_filter(array_map('trim',explode(',',wpbbshop_get_theme_option('footer_payment_methods','Skaidrā naudā,Bankas pārskaitījums,EveryPay / Swedbank')))) as $item): ?><span><?php echo esc_html($item); ?></span><?php endforeach; ?></div></div>
         <div class="llg-footer-col llg-footer-partners-col"><h4><?php echo $is_en?'Price comparison':'Cenu salīdzināšana'; ?></h4><div class="llg-comparison-sites"><a href="https://www.kurpirkt.lv/" target="_blank" rel="noopener noreferrer">KurPirkt.lv</a><a href="https://www.salidzini.lv/" target="_blank" rel="noopener noreferrer">Salidzini.lv</a><a href="https://ceno.lv/" target="_blank" rel="noopener noreferrer">Ceno.lv</a></div><div class="llg-comparison-xml"><span><?php echo $is_en?'Product XML feeds':'Produktu XML plūsmas'; ?></span><a href="<?php echo esc_url(home_url('/kurpirkt.xml')); ?>" target="_blank" rel="noopener">KurPirkt XML</a><a href="<?php echo esc_url(home_url('/salidzini.xml')); ?>" target="_blank" rel="noopener">Salidzini XML</a><a href="<?php echo esc_url(home_url('/ceno.xml')); ?>" target="_blank" rel="noopener">Ceno XML</a></div></div>
       </div></div>

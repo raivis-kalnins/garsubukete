@@ -115,7 +115,7 @@ add_action('admin_init','wpbbshop_v313_ensure_pages',120);
 
 /** Latvian front-end strings for the quote/cart helper supplied by the parent/plugin. */
 add_filter('gettext', function($translated, $text, $domain) {
-    if (is_admin() || wpbbshop_v313_is_en()) { return $translated; }
+    if (is_admin() || wpbbshop_v313_is_en() || ($domain === 'woocommerce' && function_exists('pll_current_language') && pll_current_language('slug') === 'ru')) { return $translated; }
     $map = array(
         'My Quote' => 'Cenu pieprasījums',
         'Add to Quote' => 'Pieprasīt cenu',

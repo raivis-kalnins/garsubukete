@@ -211,7 +211,12 @@
     background: transparent !important;
     box-shadow: none !important;
 }
-.gb-about { display: grid; gap: clamp(16px, 3vw, 28px); }
+.gb-about {
+    display: grid;
+    /* Keep the intrinsic width of the social carousels inside the page column. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(16px, 3vw, 28px);
+}
 .gb-about :is(.wp-block-media-text, .gb-about-visit) {
     margin: 0;
     overflow: hidden;
@@ -289,7 +294,7 @@
         grid-row: 2;
         padding: 20px clamp(18px, 5vw, 26px) !important;
     }
-    .gb-about .gb-about-intro img { min-height: 0; aspect-ratio: 16 / 10; }
+    .gb-about .gb-about-intro img { height: auto; min-height: 0; aspect-ratio: 16 / 10; }
     .gb-about .gb-about-range .wp-block-media-text__media { padding-bottom: 0; }
 }
 .gb-store .llg-contact-managed h3,

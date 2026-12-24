@@ -16,6 +16,17 @@ function garsu_bukete_option(string $key, string $default = ''): string {
     return trim($value) !== '' ? $value : $default;
 }
 
+/** Older settings separated phone numbers with a slash instead of a line break. */
+function garsu_bukete_phones(string $key = 'phone'): array {
+    $numbers = preg_split('~[\r\n/,]+~', (string) wpbbshop_get_theme_option($key));
+    return array_values(array_filter(array_map('trim', $numbers)));
+}
+
+function garsu_bukete_phone_link(string $phone): string {
+    $number = preg_replace('/[^0-9+]/', '', $phone);
+    return '<a href="tel:' . esc_attr($number) . '">' . esc_html($phone) . '</a>';
+}
+
 function garsu_bukete_text(string $lv, string $en, string $ru, string $option = '', ?string $language = null): string {
     $language ??= function_exists('pll_current_language') ? pll_current_language('slug') : 'lv';
     $language = in_array($language, ['en', 'ru'], true) ? $language : 'lv';
@@ -487,7 +498,7 @@ function garsu_bukete_footer(): string {
             <div class="gb-footer-contact">
                 <strong><?php echo esc_html(garsu_bukete_text('Kontakti', 'Contact', 'Контакты')); ?></strong>
                 <?php if (garsu_bukete_option('wholesale_address')) : ?><p><?php echo esc_html(garsu_bukete_option('wholesale_address')); ?></p><?php endif; ?>
-                <?php foreach (array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', garsu_bukete_option('wholesale_phones')))) as $phone) : ?><a href="tel:<?php echo esc_attr(preg_replace('/[^0-9+]/', '', $phone)); ?>"><?php echo esc_html($phone); ?></a><?php endforeach; ?>
+                <?php foreach (garsu_bukete_phones() as $phone) : ?><?php echo garsu_bukete_phone_link($phone); ?><?php endforeach; ?>
                 <?php if (garsu_bukete_option('wholesale_email')) : ?><a href="mailto:<?php echo esc_attr(sanitize_email(garsu_bukete_option('wholesale_email'))); ?>"><?php echo esc_html(garsu_bukete_option('wholesale_email')); ?></a><?php endif; ?>
             </div>
             <div class="gb-footer-legal">
@@ -575,7 +586,6 @@ function garsu_bukete_contact_map(string $address, array $labels): string {
 }
 
 function garsu_bukete_business_details(): string {
-    $phones = array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', garsu_bukete_option('wholesale_phones'))));
     $stores = [];
     foreach ([1, 2, 3] as $number) {
         $name = garsu_bukete_option('store_' . $number . '_name');
@@ -601,9 +611,14 @@ function garsu_bukete_business_details(): string {
     unset($maps[$manufacturer_address]);
     ob_start(); ?>
     <section class="gb-business-details">
-        <h2><?php echo esc_html(garsu_bukete_text('Garšu buķete SIA', 'Garšu buķete SIA', 'Garšu buķete SIA', 'company_name')); ?></h2>
+        <h2><?php echo esc_html(garsu_bukete_option('company_name')); ?></h2>
+        <?php foreach (garsu_bukete_phones() as $phone) : ?>
+            <p><strong><?php echo esc_html(garsu_bukete_text('Tālrunis', 'Phone', 'Телефон')); ?>:</strong> <?php echo garsu_bukete_phone_link($phone); ?></p>
+        <?php endforeach; ?>
         <?php if (garsu_bukete_option('wholesale_address')) : ?><p><strong><?php echo esc_html(garsu_bukete_text('Vairumtirdzniecības adrese', 'Wholesale address', 'Адрес оптовой торговли')); ?>:</strong> <?php echo esc_html(garsu_bukete_option('wholesale_address')); ?></p><?php endif; ?>
-        <?php foreach ($phones as $phone) : ?><p><strong><?php echo esc_html(garsu_bukete_text('Tālrunis', 'Phone', 'Телефон')); ?>:</strong> <a href="tel:<?php echo esc_attr(preg_replace('/[^0-9+]/', '', $phone)); ?>"><?php echo esc_html($phone); ?></a></p><?php endforeach; ?>
+        <?php foreach (garsu_bukete_phones('gb_wholesale_phones') as $phone) : ?>
+            <p><strong><?php echo esc_html(garsu_bukete_text('Vairumtirdzniecības tālrunis', 'Wholesale phone', 'Телефон для оптовых заказов')); ?>:</strong> <?php echo garsu_bukete_phone_link($phone); ?></p>
+        <?php endforeach; ?>
         <?php if (garsu_bukete_option('wholesale_email')) : ?><p><strong><?php echo esc_html(garsu_bukete_text('E-pasts', 'Email', 'Эл. почта')); ?>:</strong> <a href="mailto:<?php echo esc_attr(sanitize_email(garsu_bukete_option('wholesale_email'))); ?>"><?php echo esc_html(garsu_bukete_option('wholesale_email')); ?></a></p><?php endif; ?>
         <?php foreach ($stores as [$name, $address]) : ?><p><strong><?php echo esc_html($name); ?>:</strong> <?php echo esc_html($address); ?></p><?php endforeach; ?>
         <?php if (garsu_bukete_option('legal_address')) : ?><p><strong><?php echo esc_html(garsu_bukete_text('Juridiskā adrese', 'Legal address', 'Юридический адрес')); ?>:</strong> <?php echo esc_html(garsu_bukete_option('legal_address')); ?></p><?php endif; ?>

@@ -284,7 +284,7 @@ echo garsu_bukete_stores_heading_blocks($stores_heading, $language);
 <!-- /wp:group -->
 <?php
 $address = garsu_bukete_option('wholesale_address');
-$phones = preg_split('/\R/u', garsu_bukete_option('wholesale_phones'), -1, PREG_SPLIT_NO_EMPTY);
+$phones = garsu_bukete_phones('gb_wholesale_phones');
 $email = sanitize_email(garsu_bukete_option('wholesale_email'));
 if ($address || $phones || $email) :
     ?>
@@ -295,7 +295,7 @@ if ($address || $phones || $email) :
 <!-- /wp:heading -->
 <div class="gb-wholesale-contact">
     <?php if ($address) : ?><span><?php echo esc_html($address); ?></span><?php endif; ?>
-    <?php foreach ($phones as $phone) : ?><a href="tel:<?php echo esc_attr(preg_replace('/[^0-9+]/', '', $phone)); ?>"><?php echo esc_html(trim($phone)); ?></a><?php endforeach; ?>
+    [garsu_bukete_wholesale_phones]
     <?php if ($email) : ?><a href="mailto:<?php echo esc_attr($email); ?>"><?php echo esc_html($email); ?></a><?php endif; ?>
 </div>
 </div>
@@ -337,6 +337,9 @@ add_filter('the_content', static function (string $content): string {
 
 add_action('init', static function () {
     add_shortcode('garsu_bukete_category_grid', 'garsu_bukete_category_grid');
+    add_shortcode('garsu_bukete_wholesale_phones', static function (): string {
+        return implode('', array_map('garsu_bukete_phone_link', garsu_bukete_phones('gb_wholesale_phones')));
+    });
 });
 
 add_filter('render_block_core/button', static function (string $html, array $block): string {

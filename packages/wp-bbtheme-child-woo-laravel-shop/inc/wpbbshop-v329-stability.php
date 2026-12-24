@@ -22,23 +22,6 @@ foreach (array(
 }
 remove_action('wp_footer', 'wpbbshop_v327_responsive_header_footer_guard', PHP_INT_MAX);
 
-function wpbbshop_v329_is_en() {
-    if (function_exists('pll_current_language')) {
-        return pll_current_language('slug') === 'en';
-    }
-    return false;
-}
-
-/* Brand the newsletter checkout option correctly and translate it. */
-add_filter('gettext', function($translated, $text, $domain) {
-    if ($domain === 'wp-newslatter-campaigns' && $text === 'Send me WordPress newsletter updates by email.') {
-        return wpbbshop_v329_is_en()
-            ? 'Receive Garšu buķete news by email.'
-            : 'Saņemt Garšu buķete jaunumus e-pastā.';
-    }
-    return $translated;
-}, 30, 3);
-
 function wpbbshop_v329_css() {
     if (is_admin()) { return; }
     ?>
