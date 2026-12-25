@@ -635,6 +635,7 @@ body.gb-store.wpbbshop-theme { overflow-x: clip; }
     background: #fff;
     border-bottom: 3px solid var(--gb-red);
 }
+body.gb-store.wpbbshop-cart-open .gb-header { z-index: 10000; }
 .gb-header.gb-header-compact {
     --gb-header-logo-size: 92px;
     --gb-header-row-height: 102px;
