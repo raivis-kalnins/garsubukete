@@ -53,6 +53,11 @@ foreach (['terms' => 'pirksanas-noteikumi', 'privacy' => 'privatuma-politika'] a
         if ($old === $content) {
             continue;
         }
+        // Recognize the previous templates and the reviewed copy after update-delivery.php.
+        $delivery = '<p>' . esc_html(garsu_bukete_delivery_time($lang)) . "</p>\n";
+        $versions[] = hash('sha256', str_replace($delivery, '', $content));
+        $estimate = '<p>' . esc_html(garsu_bukete_delivery_terms($lang)) . "</p>\n";
+        $old = str_replace([$delivery, $estimate], '', $old);
         if ($old !== '' && !in_array(hash('sha256', $old), $versions, true)) {
             WP_CLI::error("Preserved custom content on page $page->ID. Review the text before migration.");
         }

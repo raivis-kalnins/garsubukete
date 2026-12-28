@@ -18,6 +18,7 @@ function wpbbshop_information_page_definitions() {
             'lead'=>'Pieejamie piegādes un saņemšanas veidi ir atkarīgi no precēm un adreses.',
             'sections'=>array(
                 'Piegādes izvēle'=>'Pasūtījuma noformēšanas laikā redzēsi konkrētajam pasūtījumam pieejamos piegādes veidus un to izmaksas.',
+                'Piegādes laiks'=>garsu_bukete_delivery_time('lv'),
                 'Saņemšana veikalā'=>'Saņemšana veikalā ir pieejama tikai tad, ja tā tiek piedāvāta pasūtījuma noformēšanas laikā vai iepriekš saskaņota ar Garšu buķete.'
             )
         ),

@@ -20,6 +20,7 @@ return [
 <p>Preču cenas norādītas eiro. Pirms pasūtījuma apstiprināšanas redzēsi kopējo summu ar piegādes maksu un pieejamos apmaksas veidus. Ja izvēlies bankas pārskaitījumu, seko rēķinā norādītajām instrukcijām. Ja piedāvājam apmaksu skaidrā naudā, vari samaksāt preces saņemšanas brīdī.</p>
 <p>Ja izvēlies tiešsaistes maksājumu ar internetbanku vai karti, seko <a href="https://makecommerce.lv/" target="_blank" rel="noopener">MakeCommerce</a> norādēm. Maksājuma apstrādei nepieciešamos datus nododam Maksekeskus AS. Vairāk par datu apstrādi lasi <a href="{{privacy}}">privātuma politikā</a>.</p>
 <h2>Piegāde</h2>
+<p>{{delivery_time}}</p>
 <p>Piegādei Latvijā izvēlies noformēšanas laikā piedāvāto pakomātu vai kurjeru. Saņemšana veikalā ir pieejama, ja to piedāvājam noformēšanas laikā vai ja esam par to iepriekš vienojušies. Piegādes maksa ir atkarīga no pasūtījuma un galamērķa. Ja neesam vienojušies par citu termiņu, piegādāsim preci bez nepamatotas kavēšanās, ne vēlāk kā 30 dienu laikā pēc līguma noslēgšanas.</p>
 <h2>Atteikuma tiesības, atgriešana un pretenzijas</h2>
 <p>Ja esi patērētājs, vari atteikties no pirkuma bez paskaidrojuma 14 dienu laikā no preces saņemšanas. Ja viena pasūtījuma preces piegādā atsevišķi, termiņu skaita no pēdējās preces saņemšanas. Nosūti mums nepārprotamu atteikuma paziņojumu, piemēram, pa e-pastu uz {{mail}}, norādot pasūtījuma numuru un preci.</p>
@@ -46,6 +47,7 @@ HTML,
 <p>Prices are in euros. Before confirming your order you will see the total including delivery and the available payment methods. For a bank transfer, follow the instructions on the invoice. You can pay in cash on collection if this option is offered at checkout.</p>
 <p>For online banking or card payments, follow the instructions from <a href="https://makecommerce.lv/" target="_blank" rel="noopener">MakeCommerce</a>. We share the details needed to process the payment with Maksekeskus AS. See our <a href="{{privacy}}">Privacy Policy</a> for details.</p>
 <h2>Delivery</h2>
+<p>{{delivery_time}}</p>
 <p>For delivery in Latvia, choose a parcel locker or courier offered at checkout. You can collect your order in store when offered at checkout or agreed in advance. Charges depend on the order and destination. Unless we agree otherwise, we will deliver without undue delay and within 30 days of concluding the contract.</p>
 <h2>Withdrawal, returns and complaints</h2>
 <p>As a consumer, you may withdraw without giving a reason within 14 days of receiving the goods. If a single order arrives in separate deliveries, the period starts when you receive the last item. Send us a clear statement of withdrawal, for example by email to {{mail}}, identifying the order and the item.</p>
@@ -72,6 +74,7 @@ HTML,
 <p>Цены указаны в евро. Перед подтверждением заказа вы увидите итоговую сумму с учётом доставки и доступные способы оплаты. Для банковского перевода используйте реквизиты в счёте. Оплатить наличными при получении можно, если этот вариант доступен при оформлении заказа.</p>
 <p>При оплате картой или через интернет-банк следуйте инструкциям <a href="https://makecommerce.lv/" target="_blank" rel="noopener">MakeCommerce</a>. Мы передаём Maksekeskus AS данные, необходимые для обработки платежа. Подробнее об этом читайте в <a href="{{privacy}}">политике конфиденциальности</a>.</p>
 <h2>Доставка</h2>
+<p>{{delivery_time}}</p>
 <p>Для доставки по Латвии выберите доступный при оформлении заказа постамат или курьерскую доставку. Самовывоз из магазина возможен, если он предложен при оформлении заказа или согласован заранее. Стоимость зависит от заказа и адреса доставки. Если не согласован иной срок, мы доставим товар без неоправданной задержки, не позднее 30 дней с момента заключения договора.</p>
 <h2>Отказ от покупки, возврат и претензии</h2>
 <p>Потребитель вправе отказаться от покупки без объяснения причин в течение 14 дней с момента получения товара. Если один заказ доставлен по частям, срок отсчитывается с момента получения последнего товара. Сообщите нам об отказе в явной форме, например по электронной почте {{mail}}, указав номер заказа и товар.</p>
@@ -98,6 +101,7 @@ HTML,
 <h2>Maksājumi un piegāde</h2>
 <p>Maksājumu apstrādi nodrošina maksājumu platforma <a href="https://makecommerce.lv/" target="_blank" rel="noopener">https://makecommerce.lv/</a>, tāpēc mūsu uzņēmums maksājumu izpildei nepieciešamos personas datus nodod platformas īpašniekam Maksekeskus AS.</p>
 <p>Piegādes pakalpojumu sniedzējiem nododam tikai piegādes nodrošināšanai nepieciešamo informāciju.</p>
+<p>{{delivery_time}}</p>
 <h2>Apstrādes pamats un datu glabāšana</h2>
 <p>Pasūtījuma un konta datus apstrādājam līguma izpildei, grāmatvedības un citu tiesību aktos noteikto pienākumu izpildei, bet jaunumu sūtīšanai — ar jūsu piekrišanu. Datus glabājam tik ilgi, cik nepieciešams norādītajiem nolūkiem un tiesību aktos noteikto glabāšanas termiņu ievērošanai.</p>
 <h2>Sīkdatnes</h2>
@@ -119,6 +123,7 @@ HTML,
 <h2>Payments and delivery</h2>
 <p>Payments are processed through the payment platform <a href="https://makecommerce.lv/" target="_blank" rel="noopener">https://makecommerce.lv/</a>, so our company shares the personal data needed to process payments with the owner of the platform, Maksekeskus AS.</p>
 <p>We share only the information needed for delivery with delivery providers.</p>
+<p>{{delivery_time}}</p>
 <h2>Legal basis and retention</h2>
 <p>We process order and account data to perform our contract with you and meet accounting and other legal obligations. We send news only with your consent. We keep data only as long as needed for these purposes and to meet legally required retention periods.</p>
 <h2>Cookies</h2>
@@ -140,6 +145,7 @@ HTML,
 <h2>Платежи и доставка</h2>
 <p>Платежи обрабатывает платёжная платформа <a href="https://makecommerce.lv/" target="_blank" rel="noopener">https://makecommerce.lv/</a>, поэтому наша компания передаёт необходимые для проведения платежей персональные данные владельцу платформы Maksekeskus AS.</p>
 <p>Службам доставки мы передаём только сведения, необходимые для доставки.</p>
+<p>{{delivery_time}}</p>
 <h2>Правовые основания и хранение</h2>
 <p>Данные заказа и учётной записи обрабатываются для исполнения договора с вами и выполнения требований законодательства о бухгалтерском учёте и других правовых обязанностей. Новости отправляются только с вашего согласия. Мы храним данные не дольше, чем это необходимо для указанных целей и соблюдения установленных законом сроков хранения.</p>
 <h2>Файлы cookie</h2>

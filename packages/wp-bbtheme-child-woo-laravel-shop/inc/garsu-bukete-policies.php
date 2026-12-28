@@ -2,6 +2,26 @@
 /** Purchase terms and privacy policy for the classic WooCommerce checkout and order payment. */
 defined('ABSPATH') || exit;
 
+/** Shared copy for the editable delivery, purchase terms and privacy pages. */
+function garsu_bukete_delivery_time(string $language): string {
+    $hours = garsu_bukete_text(
+        'Pasūtījumus piegādājam plkst. 7:00–22:00.',
+        'Delivery hours are 7:00–22:00.',
+        'Часы доставки — 7:00–22:00.',
+        '', $language
+    );
+    return $hours . ' ' . garsu_bukete_delivery_terms($language);
+}
+
+function garsu_bukete_delivery_terms(string $language): string {
+    return garsu_bukete_text(
+        'Standarta piegāde Latvijā uz pakomātu vai ar kurjeru aizņem līdz 3 darbdienām pēc pasūtījuma apstiprināšanas. Saņemšanas laiku veikalā un lielgabarīta sūtījumu piegādes laiku saskaņojam atsevišķi.',
+        'Standard delivery to a parcel locker or by courier in Latvia takes up to 3 business days after we confirm your order. We arrange times for store collection and oversized deliveries separately.',
+        'Срок стандартной доставки по Латвии в постамат или курьером — до 3 рабочих дней после подтверждения заказа. Время самовывоза из магазина и доставки крупногабаритных товаров согласуем отдельно.',
+        '', $language
+    );
+}
+
 /** Used when installing or restoring pages. Normal requests show the editor's content. */
 function garsu_bukete_policy_content(string $type, string $language): string {
     static $templates;
@@ -14,6 +34,7 @@ function garsu_bukete_policy_content(string $type, string $language): string {
         '{{company}}' => esc_html(garsu_bukete_option('company_name')),
         '{{registration}}' => esc_html(garsu_bukete_option('registration_number')),
         '{{address}}' => esc_html(garsu_bukete_option('legal_address')),
+        '{{delivery_time}}' => esc_html(garsu_bukete_delivery_time($language)),
         '{{mail}}' => '<a href="mailto:' . esc_attr($email) . '">' . esc_html($email) . '</a>',
         '{{privacy}}' => esc_url($privacy_url ? wp_make_link_relative($privacy_url) : ($privacy_paths[$language] ?? '')),
     ]);

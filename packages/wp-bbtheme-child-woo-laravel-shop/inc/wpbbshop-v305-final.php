@@ -127,6 +127,7 @@ function wpbbshop_v305_info_content($lang, $type) {
         );
         $items = array(
             array($copy('Piegāde','Delivery','Доставка'), $copy('Pieejamie veidi ir atkarīgi no precēm un galamērķa. Pirms pasūtījuma apstiprināšanas pārbaudi noformēšanā norādīto cenu.','Available methods depend on the products and destination. Check the displayed cost before confirming your order.','Доступные способы зависят от товаров и адреса. Проверьте стоимость перед подтверждением заказа.')),
+            array($copy('Piegādes laiks','Delivery time','Срок доставки'), garsu_bukete_delivery_time($lang)),
             array($copy('Saņemšana veikalā','Store collection','Получение в магазине'), $copy('Saņemšana veikalā ir pieejama tikai tad, ja tā tiek piedāvāta noformēšanas laikā vai iepriekš saskaņota ar Garšu buķete.','Store collection is available only when offered during checkout or arranged in advance with Garšu buķete.','Получение в магазине доступно, только если этот способ предложен при оформлении заказа или согласован заранее с Garšu buķete.')),
             array($copy('Apmaksa','Payment','Оплата'), $copy('Pasūtījumam pieejamie apmaksas veidi tiek parādīti noformēšanas laikā.','The payment methods available for your order are shown during checkout.','Доступные способы оплаты отображаются при оформлении заказа.'))
         );
